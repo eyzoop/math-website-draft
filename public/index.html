@@ -1080,44 +1080,84 @@ case "topics": {
     };
     // These starter tags match the standalone V2 prototype. Later they can
     // move into one shared topic catalog used by classification/resources.
-    const CONTEST_TOPICS = {
-      algebra: { name: "Algebra", subtopics: [
-        ["linear_equations", "Linear equations"], ["systems_of_equations", "Systems of equations"],
-        ["quadratic_equations", "Quadratic equations"], ["polynomials_roots", "Polynomials and roots"],
-        ["vietas_formulas", "Vieta's formulas"], ["functions_graphs", "Functions and graphs"],
-        ["inequalities", "Inequalities"], ["am_gm", "AM–GM and other inequalities"],
-        ["sequences_series", "Sequences and series"], ["exponents_radicals", "Exponents and radicals"],
-        ["algebraic_identities", "Algebraic identities"], ["rational_expressions", "Rational expressions"],
-        ["functional_equations", "Functional equations"], ["word_problems", "Algebraic word problems"]
-      ] },
-      geometry: { name: "Geometry", subtopics: [
-        ["angle_chasing", "Angle chasing"], ["triangles_similarity", "Triangle similarity"],
-        ["triangle_congruence", "Triangle congruence"], ["pythagorean", "Pythagorean theorem"],
-        ["areas_ratios", "Areas and area ratios"], ["circles_angles", "Circle angles and arcs"],
-        ["cyclic_quadrilaterals", "Cyclic quadrilaterals"], ["power_of_point", "Power of a point"],
-        ["circle_tangents", "Circle tangents and secants"], ["coordinate_geometry", "Coordinate geometry"],
-        ["transformations", "Transformations and symmetry"], ["trigonometry", "Trigonometry"],
-        ["solids_3d", "Solid / 3D geometry"], ["geometric_constructions", "Geometric constructions"]
-      ] },
-      counting: { name: "Counting & Probability", subtopics: [
-        ["fundamental_counting", "Fundamental counting principle"], ["casework", "Casework"],
-        ["permutations", "Permutations"], ["combinations", "Combinations"],
-        ["complementary_counting", "Complementary counting"], ["inclusion_exclusion", "Inclusion–exclusion"],
-        ["pigeonhole", "Pigeonhole principle"], ["stars_bars", "Stars and bars"],
-        ["basic_probability", "Basic probability"], ["conditional_probability", "Conditional probability"],
-        ["expected_value", "Expected value"], ["recurrence_relations", "Recurrence relations"],
-        ["bijective_counting", "Bijective counting"], ["graph_theory", "Graph theory basics"]
-      ] },
-      number_theory: { name: "Number Theory", subtopics: [
-        ["divisibility", "Divisibility"], ["prime_factorization", "Prime factorization"],
-        ["gcd_lcm", "GCD and LCM"], ["modular_arithmetic", "Modular arithmetic / remainders"],
-        ["modular_inverses", "Modular inverses"], ["crt", "Chinese Remainder Theorem"],
-        ["diophantine", "Diophantine equations"], ["fermat_little", "Fermat's Little Theorem"],
-        ["euler_totient", "Euler's theorem / totient"], ["divisors", "Divisor counting"],
-        ["parity", "Parity"], ["number_bases", "Number bases"],
-        ["units_digits", "Last-digit cycles"], ["integer_patterns", "Integer sequences and patterns"]
-      ] }
-    };
+
+const CONTEST_TOPICS = {
+  algebra: { name: "Algebra", subtopics: [
+    ["linear_equations", "Linear equations"],
+    ["systems_of_equations", "Systems of equations"],
+    ["quadratic_equations", "Quadratic equations"],
+    ["polynomials_roots", "Polynomials"],
+    ["vietas_formulas", "Vieta's formulas"],
+    ["functions_graphs", "Functions and graphs"],
+    ["inequalities", "Inequalities"],
+    ["am_gm", "AM–GM and other inequalities"],
+    ["sequences_series", "Sequences and series"],
+    ["exponents_logarithms", "Exponents and logarithms"],
+    ["radicals", "Radicals"],
+    ["algebraic_identities", "Algebraic identities"],
+    ["functional_equations", "Functional equations"],
+    ["word_problems", "Algebraic word problems"],
+    ["trig_identities", "Trig identities"],
+    ["diophantine", "Diophantine equations"],
+    ["absolute_value_floor", "Absolute value / floor function"]
+  ] },
+
+  geometry: { name: "Geometry", subtopics: [
+    ["angle_chasing", "Angle chasing"],
+    ["triangles_similarity", "Triangle similarity"],
+    ["triangle_congruence", "Triangle congruence"],
+    ["pythagorean", "Pythagorean theorem"],
+    ["right_triangles", "Right triangles"],
+    ["triangle_centers", "Triangle centers"],
+    ["areas_ratios", "Areas and area ratios"],
+    ["circles_angles", "Circle angles and arcs"],
+    ["cyclic_quadrilaterals", "Cyclic quadrilaterals"],
+    ["power_of_point", "Power of a point"],
+    ["circle_tangents", "Circle tangents and secants"],
+    ["coordinate_geometry", "Coordinate geometry"],
+    ["transformations", "Transformations and symmetry"],
+    ["rotation_reflection", "Rotation and reflection"],
+    ["trigonometry", "Trigonometry"],
+    ["solids_3d", "Solid / 3D geometry"],
+    ["optimization", "Optimization"],
+    ["conic_sections", "Conic sections"]
+  ] },
+
+  counting: { name: "Counting & Probability", subtopics: [
+    ["fundamental_counting", "Fundamental counting principle"],
+    ["casework", "Casework"],
+    ["permutations", "Permutations"],
+    ["combinations", "Combinations"],
+    ["complementary_counting", "Complementary counting"],
+    ["inclusion_exclusion", "Inclusion–exclusion"],
+    ["pigeonhole", "Pigeonhole principle"],
+    ["stars_bars", "Stars and bars"],
+    ["basic_probability", "Basic probability"],
+    ["conditional_probability", "Conditional probability"],
+    ["expected_value", "Expected value"],
+    ["recurrence_relations", "Recurrence relations"],
+    ["bijective_counting", "Bijective counting"],
+    ["graph_theory", "Graph theory basics"],
+    ["states", "States"]
+  ] },
+
+  number_theory: { name: "Number Theory", subtopics: [
+    ["divisibility", "Divisibility"],
+    ["prime_factorization", "Prime factorization"],
+    ["gcd_lcm", "GCD and LCM"],
+    ["modular_arithmetic", "Modular arithmetic"],
+    ["crt", "Chinese Remainder Theorem"],
+    ["diophantine", "Diophantine equations"],
+    ["exponential_number_theory", "Exponential number theory"],
+    ["euler_totient", "Euler's theorem / totient"],
+    ["divisors", "Divisor counting"],
+    ["parity", "Parity"],
+    ["number_bases", "Number bases"],
+    ["units_digits", "Last-digit cycles"],
+    ["integer_patterns", "Integer sequences and patterns"]
+  ] }
+};
+
     const CONTEST_REFLECTION_FIELDS = [
       ["went", "How did this test go?"],
       ["proud", "What were you proud of?"],
