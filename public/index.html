@@ -358,6 +358,29 @@
         min-width: 30%;
       }
     }
+        /* Contest logging V2: only affects the Log Contests tab. */
+    .cl-actions { display:flex; flex-wrap:wrap; gap:10px; margin:15px 0 4px; align-items:center; }
+    .cl-actions .btn { width:auto; }
+    .cl-stats { padding:12px 14px; margin:12px 0; border:1px solid var(--border-color); border-radius:10px; background:var(--bg-card); line-height:1.6; }
+    .cl-question-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px; margin:14px 0; }
+    .cl-question { display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:50px; padding:8px 10px; border:2px solid var(--border-color); border-radius:9px; background:#f0edf1; color:#29262c; cursor:pointer; }
+    .cl-question small { font-size:12px; }
+    .cl-selected { outline:3px solid var(--bg-btn); outline-offset:2px; }
+    .cl-correct { background:#bee8c8 !important; color:#23583d; }
+    .cl-incorrect { background:#ffc0c3 !important; color:#8b292c; }
+    .cl-unanswered { background:#c8defb !important; color:#225b95; }
+    .cl-partial { background:#f8e7af !important; color:#6d4a15; }
+    .cl-unmarked { background:#eeeaf0 !important; color:#625e67; }
+    .cl-detail { margin:18px 0; padding:14px; border:2px solid var(--border-color); border-radius:12px; background:var(--bg-card); }
+    .cl-tag-row { display:grid; grid-template-columns:100px minmax(0,1fr) minmax(0,1fr); gap:10px; align-items:center; border-top:1px solid var(--border-color); padding:9px 0; }
+    .cl-tag-row select { margin:4px 0 0; }
+    .cl-mini-grid { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:5px; margin:15px 0; }
+    .cl-mini { display:flex; min-height:50px; flex-direction:column; align-items:center; justify-content:center; border:1px solid #8b858a; border-radius:6px; font-size:11px; }
+    .cl-bar { display:flex; height:22px; border:1px solid var(--border-color); border-radius:8px; overflow:hidden; margin:12px 0; background:#eeeaf0; }
+    .cl-bar span { display:block; height:100%; }
+    .cl-reflection { padding:10px 12px; border-left:3px solid var(--bg-btn); background:var(--bg-card); margin:10px 0; white-space:pre-wrap; }
+    @media(max-width:700px) { .cl-tag-row { grid-template-columns:1fr; } .cl-mini-grid { grid-template-columns:repeat(5,minmax(0,1fr)); } .cl-question-grid { gap:5px; } .cl-question { flex-direction:column; padding:6px; min-height:47px; } }
+
   </style>
 </head>
 <body>
@@ -1030,196 +1053,410 @@ case "topics": {
 
     /*
     |--------------------------------------------------------------------------
-    | LOG CONTESTS
+    | LOG CONTESTS — V2
+    | Format selection, question-level outcomes, proof scoring, reflections,
+    | custom-mock classification, and detailed private history.
     |--------------------------------------------------------------------------
     */
+
+    const CONTEST_FORMATS = {
+      amc8: { name: "AMC 8", versions: ["Standard"], rounds: () => ["Individual"], count: () => 25 },
+      amc10: { name: "AMC 10", versions: ["A", "B"], rounds: () => ["Individual"], count: () => 25 },
+      amc12: { name: "AMC 12", versions: ["A", "B"], rounds: () => ["Individual"], count: () => 25 },
+      aime: { name: "AIME", versions: ["I", "II"], rounds: () => ["Individual"], count: () => 15 },
+      mathcounts: { name: "MATHCOUNTS", versions: ["Chapter", "State", "National"], rounds: () => ["Sprint", "Target", "Team"], count: (_, round) => ({ Sprint: 30, Target: 8, Team: 10 })[round] },
+      hmmt: { name: "HMMT", versions: ["November", "February"], rounds: version => version === "February" ? ["Algebra & Number Theory", "Geometry", "Combinatorics", "Team", "Guts"] : ["General", "Theme", "Team", "Guts"], count: (_, round) => round === "Guts" ? 36 : 10 },
+      moems: { name: "MOEMS", versions: ["Elementary (E)", "Middle School (M)"], rounds: () => ["Contest 1", "Contest 2", "Contest 3", "Contest 4", "Contest 5"], count: () => 5 },
+      kangaroo: { name: "Math Kangaroo", versions: ["Grades 1–4", "Grades 5–12"], rounds: () => ["Individual"], count: version => version === "Grades 1–4" ? 24 : 30 },
+      purple_comet: { name: "Purple Comet", versions: ["Middle School", "High School"], rounds: () => ["Team"], count: version => version === "Middle School" ? 20 : 30 },
+      arml: { name: "ARML", versions: ["National", "ARML Local"], rounds: () => ["Individual", "Team"], count: (version, round) => round === "Individual" ? 10 : version === "ARML Local" ? 15 : 10 },
+      usamo: { name: "USA(J)MO", versions: ["USAJMO", "USAMO"], rounds: () => ["Both days", "Day 1", "Day 2"], count: (_, round) => round === "Both days" ? 6 : 3 }
+    };
+    const CONTEST_STATUSES = {
+      correct: { label: "Correct", short: "✓" },
+      incorrect: { label: "Incorrect", short: "×" },
+      unanswered: { label: "Unanswered", short: "–" },
+      unmarked: { label: "Not marked", short: "·" }
+    };
+    // These starter tags match the standalone V2 prototype. Later they can
+    // move into one shared topic catalog used by classification/resources.
+    const CONTEST_TOPICS = {
+      algebra: { name: "Algebra", subtopics: [
+        ["linear_equations", "Linear equations"], ["systems_of_equations", "Systems of equations"],
+        ["quadratic_equations", "Quadratic equations"], ["polynomials_roots", "Polynomials and roots"],
+        ["vietas_formulas", "Vieta's formulas"], ["functions_graphs", "Functions and graphs"],
+        ["inequalities", "Inequalities"], ["am_gm", "AM–GM and other inequalities"],
+        ["sequences_series", "Sequences and series"], ["exponents_radicals", "Exponents and radicals"],
+        ["algebraic_identities", "Algebraic identities"], ["rational_expressions", "Rational expressions"],
+        ["functional_equations", "Functional equations"], ["word_problems", "Algebraic word problems"]
+      ] },
+      geometry: { name: "Geometry", subtopics: [
+        ["angle_chasing", "Angle chasing"], ["triangles_similarity", "Triangle similarity"],
+        ["triangle_congruence", "Triangle congruence"], ["pythagorean", "Pythagorean theorem"],
+        ["areas_ratios", "Areas and area ratios"], ["circles_angles", "Circle angles and arcs"],
+        ["cyclic_quadrilaterals", "Cyclic quadrilaterals"], ["power_of_point", "Power of a point"],
+        ["circle_tangents", "Circle tangents and secants"], ["coordinate_geometry", "Coordinate geometry"],
+        ["transformations", "Transformations and symmetry"], ["trigonometry", "Trigonometry"],
+        ["solids_3d", "Solid / 3D geometry"], ["geometric_constructions", "Geometric constructions"]
+      ] },
+      counting: { name: "Counting & Probability", subtopics: [
+        ["fundamental_counting", "Fundamental counting principle"], ["casework", "Casework"],
+        ["permutations", "Permutations"], ["combinations", "Combinations"],
+        ["complementary_counting", "Complementary counting"], ["inclusion_exclusion", "Inclusion–exclusion"],
+        ["pigeonhole", "Pigeonhole principle"], ["stars_bars", "Stars and bars"],
+        ["basic_probability", "Basic probability"], ["conditional_probability", "Conditional probability"],
+        ["expected_value", "Expected value"], ["recurrence_relations", "Recurrence relations"],
+        ["bijective_counting", "Bijective counting"], ["graph_theory", "Graph theory basics"]
+      ] },
+      number_theory: { name: "Number Theory", subtopics: [
+        ["divisibility", "Divisibility"], ["prime_factorization", "Prime factorization"],
+        ["gcd_lcm", "GCD and LCM"], ["modular_arithmetic", "Modular arithmetic / remainders"],
+        ["modular_inverses", "Modular inverses"], ["crt", "Chinese Remainder Theorem"],
+        ["diophantine", "Diophantine equations"], ["fermat_little", "Fermat's Little Theorem"],
+        ["euler_totient", "Euler's theorem / totient"], ["divisors", "Divisor counting"],
+        ["parity", "Parity"], ["number_bases", "Number bases"],
+        ["units_digits", "Last-digit cycles"], ["integer_patterns", "Integer sequences and patterns"]
+      ] }
+    };
+    const CONTEST_REFLECTION_FIELDS = [
+      ["went", "How did this test go?"],
+      ["proud", "What were you proud of?"],
+      ["better", "What could have gone better?"],
+      ["learned", "What concepts or strategies did you learn?"]
+    ];
+
+    function contestToday() {
+      const now = new Date();
+      const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+      return local.toISOString().slice(0, 10);
+    }
+    function contestState() {
+      if (!appState.contestV2) {
+        appState.contestV2 = {
+          custom: false, type: "amc10", year: String(new Date().getFullYear()),
+          version: "A", round: "Individual", title: "My Practice Mock", customCount: 12,
+          date: contestToday(), mode: "Mock", selected: 0,
+          results: [], tags: [], gridKey: null,
+          reflections: { went: "", proud: "", better: "", learned: "" }
+        };
+      }
+      return appState.contestV2;
+    }
+    function contestIsProof(s) { return !s.custom && s.type === "usamo"; }
+    function contestCount(s) {
+      return s.custom ? Math.max(1, Math.min(100, Number(s.customCount) || 1))
+        : CONTEST_FORMATS[s.type].count(s.version, s.round);
+    }
+    function contestKey(s) {
+      return [s.custom, s.type, s.version, s.round, contestCount(s)].join("|");
+    }
+    function contestEnsureGrid(s) {
+      const n = contestCount(s);
+      if (s.gridKey !== contestKey(s) || s.results.length !== n) {
+        s.results = Array(n).fill(contestIsProof(s) ? null : "unmarked");
+        s.tags = Array.from({ length: n }, () => ({ topic: "na", subtopic: "na" }));
+        s.selected = 0;
+        s.gridKey = contestKey(s);
+      }
+    }
+    function contestName(s) {
+      if (s.custom) return s.title.trim() || "Custom Practice Mock";
+      const f = CONTEST_FORMATS[s.type];
+      if (s.type === "amc10" || s.type === "amc12") return `${s.year} ${f.name}${s.version}`;
+      if (s.type === "usamo") return `${s.year} ${s.version} ${s.round}`;
+      const version = s.type === "amc8" ? "" : ` ${s.version}`;
+      const round = ["moems", "mathcounts", "hmmt", "arml"].includes(s.type) ? ` ${s.round}` : "";
+      return `${s.year} ${f.name}${version}${round}`;
+    }
+    function contestRoundNote(s) {
+      if (s.type === "usamo") return "USA(J)MO proofs are scored 0–7 each; six proofs total 42 points, or three on one day total 21.";
+      if (s.type === "arml") return "ARML Power and Relay formats vary; use Custom Mock for those rounds.";
+      if (s.type === "hmmt" && s.version === "February" && s.round === "Team") return "HMMT February Team may be proof-based; this starter format tracks question outcomes only.";
+      return "Question counts use common contest formats. Choose Custom Mock if your paper differs.";
+    }
+    function contestOptions(items, selected) {
+      return items.map(value => `<option value="${esc(value)}" ${value === selected ? "selected" : ""}>${esc(value)}</option>`).join("");
+    }
+    function contestYears(selected) {
+      return Array.from({ length: 50 }, (_, i) => String(new Date().getFullYear() - i))
+        .map(y => `<option value="${y}" ${y === selected ? "selected" : ""}>${y}</option>`).join("");
+    }
+    function contestTopicOptions(current) {
+      return `<option value="na" ${current === "na" ? "selected" : ""}>N/A / not sure</option>` +
+        Object.entries(CONTEST_TOPICS).map(([id, t]) => `<option value="${id}" ${current === id ? "selected" : ""}>${esc(t.name)}</option>`).join("");
+    }
+    function contestSubtopicOptions(topic, current) {
+      const items = [["na", "N/A / not sure"], ...(CONTEST_TOPICS[topic]?.subtopics || [])];
+      return items.map(([id, label]) => `<option value="${id}" ${current === id ? "selected" : ""}>${esc(label)}</option>`).join("");
+    }
+    function contestTagLabel(raw) {
+      const t = CONTEST_TOPICS[raw?.topic];
+      if (!t) return "N/A";
+      const sub = t.subtopics.find(([id]) => id === raw.subtopic)?.[1];
+      return t.name + (sub ? ` → ${sub}` : " (subtopic N/A)");
+    }
+    function contestOutcomeTotals(results) {
+      return Object.fromEntries(Object.keys(CONTEST_STATUSES).map(status =>
+        [status, results.filter(v => v === status).length]));
+    }
+    function contestResultClass(v, proof) {
+      if (proof) return v === null ? "unmarked" : v === 7 ? "correct" : v === 0 ? "incorrect" : "partial";
+      return Object.hasOwn(CONTEST_STATUSES, v) ? v : "unmarked";
+    }
+    function contestQuestionNumber(i, format) { return format?.round === "Day 2" ? i + 4 : i + 1; }
 
     async function loadContestLogs() {
       if (!appState.user) return;
       appState.contestLogs = (await api("/api/contest-logs")).logs;
     }
-
     function startLog(competitionId) {
+      const s = contestState();
+      if (CONTEST_FORMATS[competitionId]) {
+        s.type = competitionId; s.custom = false;
+        s.version = CONTEST_FORMATS[s.type].versions[0];
+        s.round = CONTEST_FORMATS[s.type].rounds(s.version)[0];
+        s.gridKey = null;
+      }
       appState.currentTab = "log";
       appState.logFlowStep = 0;
       renderApp();
-      const input = document.getElementById("contestSearch");
-      input.value = competitionName(competitionId) + " ";
-      input.focus();
     }
-
-    function beginContestLog() {
+    function contestReadSelectionFields() {
+      const s = contestState();
+      const year = document.getElementById("cl_year"); if (year) s.year = year.value;
+      const date = document.getElementById("cl_date"); if (date) s.date = date.value;
+      const mode = document.getElementById("cl_mode"); if (mode) s.mode = mode.value;
+      const name = document.getElementById("cl_name"); if (name) s.title = name.value;
+      const count = document.getElementById("cl_count"); if (count) s.customCount = Number(count.value);
+    }
+    function contestPickType(value) {
+      contestReadSelectionFields();
+      const s = contestState();
+      if (!CONTEST_FORMATS[value]) return;
+      s.type = value; s.version = CONTEST_FORMATS[value].versions[0];
+      s.round = CONTEST_FORMATS[value].rounds(s.version)[0]; s.gridKey = null;
+      renderApp();
+    }
+    function contestPickVersion(value) {
+      contestReadSelectionFields();
+      const s = contestState();
+      s.version = value;
+      s.round = CONTEST_FORMATS[s.type].rounds(value)[0];
+      s.gridKey = null; renderApp();
+    }
+    function contestPickRound(value) {
+      contestReadSelectionFields();
+      const s = contestState(); s.round = value; s.gridKey = null; renderApp();
+    }
+    function contestChangeMode(custom) {
+      contestReadSelectionFields();
+      const s = contestState(); s.custom = custom;
+      s.gridKey = null; renderApp();
+    }
+    function contestStartQuestions() {
       if (requireLogin()) return;
-      const name = document.getElementById("contestSearch").value.trim();
-      if (!name) {
-        appState.error = "Type the name of the contest you took, e.g. AMC 10A 2016.";
-        return renderApp();
+      const s = contestState();
+      s.date = document.getElementById("cl_date").value || contestToday();
+      s.mode = document.getElementById("cl_mode").value;
+      if (s.custom) {
+        s.title = document.getElementById("cl_name").value.trim();
+        s.customCount = Number(document.getElementById("cl_count").value);
+        if (!s.title) { appState.error = "Give your custom mock a name."; return renderApp(); }
+        if (!Number.isInteger(s.customCount) || s.customCount < 1 || s.customCount > 100) {
+          appState.error = "Choose between 1 and 100 questions for a custom mock."; return renderApp();
+        }
+      } else {
+        s.year = document.getElementById("cl_year").value;
       }
-      appState.selectedContest = name;
-      appState.draftLog = {};
-      appState.logFlowStep = 1;
-      appState.error = "";
+      contestEnsureGrid(s);
+      appState.logFlowStep = 1; appState.error = ""; renderApp();
+    }
+    function contestSelectQuestion(index) {
+      const s = contestState(); s.selected = index; renderApp();
+    }
+    function contestMark(value) {
+      const s = contestState();
+      if (contestIsProof(s)) {
+        s.results[s.selected] = value === "clear" ? null : Number(value);
+      } else if (Object.hasOwn(CONTEST_STATUSES, value)) {
+        s.results[s.selected] = value;
+      }
       renderApp();
     }
-
-    function saveLogStep(fields, nextStep) {
-      for (const field of fields) {
-        appState.draftLog[field] = document.getElementById("log_" + field).value;
-      }
-      appState.logFlowStep = nextStep;
-      renderApp();
+    function contestSetTopic(index, topic) {
+      const s = contestState();
+      s.tags[index] = { topic, subtopic: "na" };
+      // Only update the matching subtopic dropdown; do not reset other inputs.
+      const select = document.getElementById(`cl_sub_${index}`);
+      if (select) { select.innerHTML = contestSubtopicOptions(topic, "na"); select.disabled = topic === "na"; }
     }
-
-    function renderLogContests() {
-      if (!appState.user) {
-        return `
-          <div class="card" style="text-align:center;">
-            <h3>Log your contests</h3>
-            <p>Keep track of every contest you take, how it went, and what you learned. Your logs are private to you.</p>
-            <button class="btn" onclick="appState.authMode='login'; renderApp();">Log in to start</button>
-          </div>
-        `;
+    function contestSetSubtopic(index, subtopic) { contestState().tags[index].subtopic = subtopic; }
+    function contestCaptureReflections() {
+      const s = contestState();
+      for (const [key] of CONTEST_REFLECTION_FIELDS) {
+        const element = document.getElementById(`cl_ref_${key}`);
+        if (element) s.reflections[key] = element.value;
       }
-      if ("history" === appState.logFlowStep) {
-        const open = appState.contestLogs.find(l => l.id === appState.viewLogId);
-        return `
-          <div class="card">
-            <h2 style="text-align: center;">Your contest logs</h2>
-            ${appState.contestLogs.length ? "" : `<p class="muted" style="text-align:center;">No logs yet.</p>`}
-            ${appState.contestLogs.map(e => `
+    }
+    function contestMove(step) {
+      if (appState.logFlowStep === 2) contestCaptureReflections();
+      appState.logFlowStep = step; renderApp();
+    }
+    function contestNew() {
+      const s = contestState();
+      s.results = []; s.tags = []; s.gridKey = null;
+      s.reflections = { went: "", proud: "", better: "", learned: "" };
+      appState.viewLogId = null;
+      appState.logFlowStep = 0; renderApp();
+    }
+    function contestScoreBar(results, proof) {
+      if (!results?.length) return "";
+      if (proof) {
+        return `<div class="cl-bar">${results.map(v => `<span class="cl-${contestResultClass(v, true)}" style="width:${100/results.length}%" title="${v === null ? "Not graded" : v + "/7"}"></span>`).join("")}</div>`;
+      }
+      const sums = contestOutcomeTotals(results);
+      return `<div class="cl-bar">${Object.keys(sums).map(k => `<span class="cl-${k}" style="width:${100*sums[k]/results.length}%" title="${esc(CONTEST_STATUSES[k].label)}: ${sums[k]}"></span>`).join("")}</div>`;
+    }
+    function contestHistory() {
+      const open = appState.contestLogs.find(l => l.id === appState.viewLogId);
+      return `
+        <div class="card"><h2>Your contest logs</h2>
+          <p class="muted">Your logs and reflections are private to your account.</p>
+          ${appState.contestLogs.length ? "" : `<p class="muted">No logs yet.</p>`}
+          ${appState.contestLogs.map(log => {
+            const details = log.details || {};
+            const results = Array.isArray(details.results) ? details.results : null;
+            const format = details.format || {};
+            const proof = format.scoring === "proof_0_7";
+            const expanded = open?.id === log.id;
+            const total = proof ? results.reduce((sum, v) => sum + (Number.isInteger(v) ? v : 0), 0) : null;
+            const sums = results && !proof ? contestOutcomeTotals(results) : null;
+            return `
               <div class="card">
-                <div class="row">
-                  <span style="font-weight: bold; font-size: 16px;">${esc(e.title)} (Completed ${esc(fmtDate(e.date))})</span>
-                  <button class="btn" onclick="appState.viewLogId=${open && open.id === e.id ? "null" : e.id}; renderApp();">${open && open.id === e.id ? "Hide" : "View"}</button>
+                <div class="row" style="align-items:center; gap:10px; flex-wrap:wrap;">
+                  <div><b>${esc(log.title)}</b><p class="muted">${esc(fmtDate(log.date))} · ${esc(log.mode)}</p></div>
+                  <button class="btn" onclick="appState.viewLogId=${expanded ? "null" : log.id};renderApp()">${expanded ? "Hide" : "View"} details</button>
                 </div>
-                ${open && open.id === e.id ? `
-                  <p><b>${esc(e.mode)} test.</b> Correct: ${e.correct ?? "-"}, Incorrect: ${e.incorrect ?? "-"}, Unanswered: ${e.unanswered ?? "-"}</p>
-                  ${[["went", "How it went"], ["proud", "What I was proud of"], ["better", "What could have gone better"], ["learned", "What I learned"]]
-                    .filter(([k]) => e.reflections[k])
-                    .map(([k, label]) => `<p><b>${label}:</b> ${esc(e.reflections[k])}</p>`).join("")}
+                ${results ? `<p><b>${proof ? `Proof score: ${total}/${results.length*7}` : `Correct: ${sums.correct} · Incorrect: ${sums.incorrect} · Unanswered: ${sums.unanswered} · Not marked: ${sums.unmarked}`}</b></p>${contestScoreBar(results, proof)}` :
+                  `<p>Correct: ${log.correct ?? "–"} · Incorrect: ${log.incorrect ?? "–"} · Unanswered: ${log.unanswered ?? "–"}</p>`}
+                ${expanded ? `
+                  ${results ? `<h4>Problem-by-problem breakdown</h4><div class="cl-mini-grid">
+                    ${results.map((value, i) => `<div class="cl-mini cl-${contestResultClass(value, proof)}" title="Problem ${contestQuestionNumber(i, format)}">
+                      <span>#${contestQuestionNumber(i, format)}</span><b>${proof ? (value === null ? "—" : value + "/7") : CONTEST_STATUSES[value]?.short || "·"}</b>
+                    </div>`).join("")}</div>` : `<p class="muted">This older log saved totals only, not question-level results.</p>`}
+                  ${format.custom && Array.isArray(details.tags) ? `<h4>Custom mock topic labels</h4>
+                    ${details.tags.map((tag, i) => `<p class="muted">#${i+1}: ${esc(contestTagLabel(tag))}</p>`).join("")}` : ""}
+                  <h4>Your reflections</h4>
+                  ${CONTEST_REFLECTION_FIELDS.map(([key, label]) => `<div class="cl-reflection"><b>${esc(label)}</b><p>${esc(log.reflections?.[key] || "No response")}</p></div>`).join("")}
                 ` : ""}
-              </div>
-            `).join("")}
-            <div style="text-align: right; margin-top: 20px;">
-              <button class="btn" onclick="appState.logFlowStep=0; renderApp();">Add new log</button>
-            </div>
-          </div>
-        `;
-      }
-      if (0 === appState.logFlowStep) {
-        const mine = appState.user.profile?.competitions || [];
-        return `
-          <div class="grid-2">
-            <div class="card">
-              <h3>Log a contest</h3>
-              <label>Which contest did you take?</label>
-              <input type="text" id="contestSearch" list="contestNames" placeholder="e.g. AMC 10A 2016" value="${esc(appState.selectedContest)}" onkeydown="if(event.key==='Enter') beginContestLog()">
-              <datalist id="contestNames">
-                ${CATALOG.competitions.map(c => `<option value="${esc(c.name)}">`).join("")}
-              </datalist>
-              <button class="btn" onclick="beginContestLog()">Start log</button>
-              <br><br>
-              <button class="btn" onclick="appState.logFlowStep='history'; renderApp();">View past contest logs (${appState.contestLogs.length})</button>
-            </div>
-            <div class="card">
-              <h3>Suggested for you:</h3>
-              ${mine.length ? `
-                <div style="display:flex; flex-direction:column; gap:8px;">
-                  ${mine.map(id => `<button class="btn" onclick="startLog('${esc(id)}')">Log a ${esc(competitionName(id))} contest</button>`).join("")}
-                </div>
-                <p class="muted">Add the year and version (like "2016" or "10A") before you start.</p>
-              ` : `<p class="muted">Pick your competitions in the form on your dashboard and they'll show up here.</p>`}
-            </div>
-          </div>
-        `;
-      }
-      const d = appState.draftLog;
-      if (1 === appState.logFlowStep) {
-        return `
-          <div class="card">
-            <h2>${esc(appState.selectedContest)} Log</h2>
-            <div class="card">
-              <h3>Testing conditions</h3>
-              <label>Date completed:</label>
-              <input type="date" id="log_date" value="${esc(d.date || new Date().toISOString().slice(0, 10))}">
-              <label>Mock/Real test:</label>
-              <select id="log_mode"><option>Mock</option><option ${d.mode === "Real" ? "selected" : ""}>Real</option></select>
-            </div>
-            <div class="card">
-              <h3>Score</h3>
-              <label>Correct answers:</label><input type="number" min="0" id="log_correct" value="${esc(d.correct)}">
-              <label>Incorrect answers:</label><input type="number" min="0" id="log_incorrect" value="${esc(d.incorrect)}">
-              <label>Unanswered questions:</label><input type="number" min="0" id="log_unanswered" value="${esc(d.unanswered)}">
-            </div>
-            <button class="btn" onclick="saveLogStep(['date','mode','correct','incorrect','unanswered'], 2)">Next</button>
-          </div>
-        `;
-      }
-      if (2 === appState.logFlowStep) {
-        return `
-          <div class="card">
-            <h2>${esc(appState.selectedContest)} Log</h2>
-            <div class="card">
-              <h3>How did you think this test went?</h3>
-              <textarea rows="3" id="log_went" placeholder="Answer:">${esc(d.went)}</textarea>
-            </div>
-            <div class="card">
-              <h3>What were you proud of in this test?</h3>
-              <textarea rows="3" id="log_proud" placeholder="Answer:">${esc(d.proud)}</textarea>
-            </div>
-            <button class="btn plain" onclick="saveLogStep(['went','proud'], 1)">Back</button>
-            <button class="btn" onclick="saveLogStep(['went','proud'], 3)">Next</button>
-          </div>
-        `;
-      }
-      if (3 === appState.logFlowStep) {
-        return `
-          <div class="card">
-            <h2>${esc(appState.selectedContest)} Log</h2>
-            <div class="card">
-              <h3>What was something that you wish could have gone better?</h3>
-              <textarea rows="3" id="log_better" placeholder="Answer:">${esc(d.better)}</textarea>
-            </div>
-            <div class="card">
-              <h3>What concepts or test-taking strategies did you learn from this test?</h3>
-              <textarea rows="3" id="log_learned" placeholder="Answer:">${esc(d.learned)}</textarea>
-            </div>
-            <button class="btn plain" onclick="saveLogStep(['better','learned'], 2)">Back</button>
-            <button class="btn" onclick="completeContestLogging()">Submit</button>
-          </div>
-        `;
-      }
-      if (4 === appState.logFlowStep) {
-        return `
-          <div class="card" style="text-align: center; padding: 40px;">
-            <div style="font-size: 50px;">🎉 🎊</div>
-            <h2>Your contest: "${esc(appState.selectedContest)}" Logged successfully!</h2>
-            <br>
-            <button class="btn" onclick="appState.selectedContest=''; switchTab('dashboard');">Back to Home</button>
-          </div>
-        `;
-      }
+              </div>`;
+          }).join("")}
+          <button class="btn plain" onclick="contestNew()">← Back / Add new log</button>
+        </div>`;
     }
-
-    function completeContestLogging() {
-      for (const field of ["better", "learned"]) {
-        appState.draftLog[field] = document.getElementById("log_" + field).value;
-      }
-      const d = appState.draftLog;
+    function contestFormatStep() {
+      const s = contestState(), f = CONTEST_FORMATS[s.type];
+      const count = contestCount(s);
+      return `<div class="card"><h2>Log a Contest</h2>
+        <p class="muted">Choose a published competition or create your own mock. Question counts adjust to the selected format.</p>
+        <div class="cl-actions">
+          <button class="btn ${s.custom ? "plain" : ""}" onclick="contestChangeMode(false)">Official / past competition</button>
+          <button class="btn ${s.custom ? "" : "plain"}" onclick="contestChangeMode(true)">Create custom mock</button>
+        </div>
+        ${s.custom ? `<div class="grid-2"><div>
+            <label>Test name</label><input id="cl_name" maxlength="100" value="${esc(s.title)}">
+          </div><div><label>Total number of questions (1–100)</label>
+            <input type="number" min="1" max="100" id="cl_count" value="${esc(s.customCount)}">
+          </div></div>` : `
+          <div class="grid-2"><div><label>Competition</label><select id="cl_type" onchange="contestPickType(this.value)">
+            ${Object.entries(CONTEST_FORMATS).map(([id, f]) => `<option value="${id}" ${id === s.type ? "selected" : ""}>${esc(f.name)}</option>`).join("")}
+          </select></div><div><label>Year</label><select id="cl_year">${contestYears(s.year)}</select></div>
+          <div><label>${s.type === "hmmt" ? "Tournament" : s.type === "mathcounts" ? "Level" : "Version"}</label><select onchange="contestPickVersion(this.value)">${contestOptions(f.versions, s.version)}</select></div>
+          <div><label>Round</label><select onchange="contestPickRound(this.value)">${contestOptions(f.rounds(s.version), s.round)}</select></div></div>
+        `}
+        <div class="grid-2"><div><label>Date completed</label><input type="date" id="cl_date" value="${esc(s.date)}"></div>
+          <div><label>Testing conditions</label><select id="cl_mode">${contestOptions(["Mock", "Real"], s.mode)}</select></div></div>
+        <p class="muted"><b>${count} ${count === 1 ? "problem" : "problems"}</b> in this format.</p>
+        ${s.custom ? `<p class="muted">Custom tests allow topic and subtopic labels per problem.</p>` : `<p class="muted">${esc(contestRoundNote(s))}</p>`}
+        <div class="cl-actions">
+          <button class="btn plain" onclick="appState.logFlowStep='history';renderApp()">View past logs (${appState.contestLogs.length})</button>
+          <button class="btn" onclick="contestStartQuestions()">Next: Mark questions →</button>
+        </div></div>`;
+    }
+    function contestQuestionsStep() {
+      const s = contestState(); contestEnsureGrid(s);
+      const proof = contestIsProof(s), value = s.results[s.selected];
+      const total = s.results.length;
+      const sums = proof ? null : contestOutcomeTotals(s.results);
+      const totalPoints = proof ? s.results.reduce((sum, x) => sum + (Number.isInteger(x) ? x : 0), 0) : 0;
+      return `<div class="card"><h2>${esc(contestName(s))}</h2>
+        <p class="muted">${proof ? "Score each proof from 0 to 7 points; leave ungraded proofs blank." : "Select each question, then mark it correct, incorrect, or unanswered."}</p>
+        <div class="cl-stats">${proof ? `Score: <b>${totalPoints}/${total*7}</b> · Scored <b>${s.results.filter(Number.isInteger).length}/${total}</b> proofs` :
+          `✓ <b>${sums.correct}</b> correct · × <b>${sums.incorrect}</b> incorrect · – <b>${sums.unanswered}</b> unanswered · <b>${sums.unmarked}</b> not marked`}</div>
+        <div class="cl-question-grid">${s.results.map((answer, i) => `<button class="cl-question cl-${contestResultClass(answer, proof)} ${i === s.selected ? "cl-selected" : ""}" title="Question ${i+1}" onclick="contestSelectQuestion(${i})">
+          <b>#${contestIsProof(s) && s.round === "Day 2" ? i+4 : i+1}</b><small>${proof ? (answer === null ? "—" : answer+"/7") : CONTEST_STATUSES[answer]?.short || "·"}</small>
+        </button>`).join("")}</div>
+        <div class="cl-detail"><h3>Problem ${contestIsProof(s) && s.round === "Day 2" ? s.selected+4 : s.selected+1}</h3>
+          <div class="cl-actions">${proof ? `${Array.from({length:8}, (_, points) => `<button class="btn ${value === points ? "" : "plain"}" onclick="contestMark('${points}')">${points}/7</button>`).join("")}
+            <button class="btn plain" onclick="contestMark('clear')">Clear</button>` :
+            `${Object.entries(CONTEST_STATUSES).map(([key, item]) => `<button class="btn ${value === key ? "" : "plain"}" onclick="contestMark('${key}')">${item.short} ${item.label}</button>`).join("")}`}</div>
+        </div>
+        ${s.custom ? `<div class="card" style="margin-top:18px"><h3>Label your custom mock problems</h3>
+          <p class="muted">Select a topic, then an optional subtopic, for each problem. N/A is fine.</p>
+          ${s.tags.map((tag, i) => `<div class="cl-tag-row"><b>Problem #${i+1}</b><div>
+            <label>Topic</label><select onchange="contestSetTopic(${i},this.value)">${contestTopicOptions(tag.topic)}</select>
+          </div><div><label>Subtopic</label><select id="cl_sub_${i}" ${tag.topic === "na" ? "disabled" : ""} onchange="contestSetSubtopic(${i},this.value)">${contestSubtopicOptions(tag.topic, tag.subtopic)}</select></div></div>`).join("")}
+        </div>` : ""}
+        <div class="cl-actions"><button class="btn plain" onclick="contestMove(0)">← Back</button>
+          <button class="btn" onclick="contestMove(2)">Next: Reflections →</button></div>
+      </div>`;
+    }
+    function contestReflectionsStep() {
+      const s = contestState();
+      return `<div class="card"><h2>Reflect on ${esc(contestName(s))}</h2>
+        <p class="muted">Your reflections will appear when you expand this saved log.</p>
+        ${CONTEST_REFLECTION_FIELDS.map(([key, label]) => `<label><b>${esc(label)}</b></label><textarea id="cl_ref_${key}" maxlength="2000" rows="3">${esc(s.reflections[key] || "")}</textarea>`).join("")}
+        <div class="cl-actions"><button class="btn plain" onclick="contestMove(1)">← Back to questions</button>
+          <button class="btn" onclick="contestSubmit()">Save contest log</button></div>
+      </div>`;
+    }
+    function renderLogContests() {
+      if (!appState.user) return `<div class="card"><h3>Log your contests</h3><p>Keep your scores and reflections private.</p>
+        <button class="btn" onclick="appState.authMode='login';renderApp()">Log in to start</button></div>`;
+      const s = contestState();
+      if (appState.logFlowStep === "history") return contestHistory();
+      if (appState.logFlowStep === 4) return `<div class="card" style="text-align:center"><h2>🎉 Contest log saved!</h2>
+        <button class="btn" onclick="appState.logFlowStep='history';appState.viewLogId=appState.contestLogs[0]?.id||null;renderApp()">View breakdown & reflections</button>
+        <button class="btn plain" onclick="contestNew()">Add another</button></div>`;
+      return appState.logFlowStep === 1 ? contestQuestionsStep()
+        : appState.logFlowStep === 2 ? contestReflectionsStep() : contestFormatStep();
+    }
+    function contestSubmit() {
+      if (requireLogin()) return;
+      contestCaptureReflections();
+      const s = contestState();
+      const details = {
+        format: { custom: s.custom, type: s.custom ? "custom" : s.type,
+          year: s.custom ? null : Number(s.year), version: s.custom ? null : s.version,
+          round: s.custom ? null : s.round, totalQuestions: s.results.length,
+          scoring: contestIsProof(s) ? "proof_0_7" : "outcome" },
+        results: [...s.results],
+        tags: s.custom ? s.tags.map(t => ({ topic: t.topic, subtopic: t.subtopic })) : []
+      };
+      const title = contestName(s);
       run(async () => {
         await api("/api/contest-logs", {
-          title: appState.selectedContest,
-          date: d.date,
-          mode: d.mode,
-          correct: d.correct,
-          incorrect: d.incorrect,
-          unanswered: d.unanswered,
-          reflections: { went: d.went, proud: d.proud, better: d.better, learned: d.learned }
+          title, date: s.date, mode: s.mode,
+          details, reflections: { ...s.reflections }
         });
         await loadContestLogs();
         appState.logFlowStep = 4;
       });
     }
+
+
+
+
 
     /*
     |--------------------------------------------------------------------------
