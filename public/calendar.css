@@ -1,0 +1,52 @@
+/* Math Journey V3 competition calendar. All rules are scoped to .mj-cal. */
+.mj-cal { color:var(--text-main); }
+.mj-cal *, .mj-cal *::before, .mj-cal *::after { box-sizing:border-box; }
+.mj-cal h2 {margin:2px 0 8px;}
+.mj-cal .mj-hero {padding:18px; background:var(--bg-card);border:2px solid var(--border-color); border-radius:13px; margin-bottom:14px;}
+.mj-cal .mj-intro {font-size:14px; line-height:1.55; margin:6px 0 12px;}
+.mj-cal .mj-small {font-size:12px;opacity:.8;line-height:1.55}
+.mj-cal .mj-tools {display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0;}
+.mj-cal .mj-tools button,.mj-cal .mj-tools select {width:auto; margin:0;}
+.mj-cal .mj-tools select {min-width:160px;max-width:100%;}
+.mj-cal .mj-tools label {display:flex; align-items:center;gap:6px;font-size:13px;font-weight:650;}
+.mj-cal .mj-tools input[type="checkbox"] {width:18px;height:18px; margin:0;}
+.mj-cal .mj-column {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr); gap:14px;align-items:start;}
+.mj-cal .mj-panel {min-width:0; background:var(--bg-card);border:2px solid var(--border-color);border-radius:12px;padding:14px;margin-bottom:14px;}
+.mj-cal .mj-monthbar {display:flex;align-items:center;justify-content:space-between; gap:8px;margin-bottom:10px;}
+.mj-cal .mj-monthbar h3 {margin:0;font-size:19px;text-align:center;}
+.mj-cal .mj-monthbar .btn {padding:7px 12px;min-width:42px;}
+.mj-cal .mj-scroll {overflow-x:auto;padding:2px 0 8px;}
+.mj-cal .mj-weekdays,.mj-cal .mj-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;min-width:0;}
+.mj-cal .mj-weekday {text-align:center;font-weight:800;font-size:12px;padding:5px 0;opacity:.7}
+.mj-cal .mj-day {background:var(--bg-card);min-height:106px;border:1px solid var(--border-color);border-radius:9px; padding:6px 3px;text-align:left;cursor:pointer;min-width:0;position:relative;color:var(--text-main);font-size:12px;}
+.mj-cal .mj-day:hover {box-shadow:inset 0 0 0 2px var(--bg-btn)}
+.mj-cal .mj-day.mj-today .mj-num {background:var(--bg-btn);color:var(--text-btn);}
+.mj-cal .mj-day.mj-selected {outline:3px solid var(--bg-btn);outline-offset:1px;}
+.mj-cal .mj-day.mj-other {background:transparent;border-color:transparent;cursor:default;}
+.mj-cal .mj-num {display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:50%;font-size:12px;font-weight:700;margin:0 0 6px 2px;}
+/* No multi-day bands: simple, neutral event markers on each relevant date. */
+.mj-cal .mj-event-line {display:flex;align-items:flex-start;gap:4px;margin:2px 0 4px;line-height:1.3;min-width:0;color:var(--text-main);font-size:10px;}
+.mj-cal .mj-event-dot {flex:none;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.6;margin-top:4px;}
+.mj-cal .mj-event-name {display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+.mj-cal .mj-more {display:block;font-size:10px;font-weight:700;opacity:.75;margin:3px 0 0 2px;}
+.mj-cal .mj-date-help {margin-top:12px;}
+.mj-cal .mj-entry {padding:12px;border:1px solid var(--border-color);border-radius:10px;margin:11px 0;background:var(--bg-card);}
+.mj-cal .mj-entry h4 {margin:0 0 4px;font-size:15px;}
+.mj-cal .mj-entry p {margin:7px 0;line-height:1.55;font-size:13px;}
+.mj-cal .mj-meta {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:7px;}
+.mj-cal .mj-chip {font-size:11px;font-weight:750;background:var(--bg-nav);border-radius:99px;border:1px solid var(--border-color);padding:3px 7px;}
+.mj-cal .mj-chip.mj-choice {background:#ffe8b7;color:#573b15;border-color:#a87c44;}
+.mj-cal .mj-links {display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:9px;}
+.mj-cal .mj-links a {text-decoration:underline;font-size:12px;font-weight:700;color:var(--text-main)}
+.mj-cal .mj-links button {font-size:12px;padding:7px 10px;}
+.mj-cal .mj-notice {background:color-mix(in srgb,var(--bg-btn) 10%,#ffffff);border:1px solid var(--border-color);border-radius:9px;padding:10px 12px;margin:10px 0;font-size:13px;}
+.mj-cal .mj-source {font-size:12px;line-height:1.6;margin-bottom:9px;}
+.mj-cal .mj-source strong {display:block;}
+.mj-cal .mj-source a {font-weight:700;color:var(--text-main);text-decoration:underline;}
+.mj-cal .mj-empty {font-size:13px;opacity:.8;padding:12px;line-height:1.6;}
+.mj-cal .mj-sectionhead {display:flex;justify-content:space-between;gap:8px;align-items:center;}
+.mj-cal .mj-sectionhead h3 {margin:4px 0;}
+@media(max-width:950px) {.mj-cal .mj-column {grid-template-columns:1fr;}}
+@media(max-width:550px) {.mj-cal .mj-hero {padding:12px;} .mj-cal .mj-panel {padding:10px;} .mj-cal .mj-monthbar h3 {font-size:17px;}}
+
+@media(max-width:650px) {.mj-cal .mj-weekdays,.mj-cal .mj-grid{grid-template-columns:repeat(7,minmax(72px,1fr));min-width:540px}}
