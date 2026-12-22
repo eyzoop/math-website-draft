@@ -8,7 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
+<link rel="stylesheet" href="calendar.css">
+  
   <style>
     * {
       box-sizing: border-box;
@@ -387,6 +388,7 @@
   <div id="app-container"></div>
   <input type="file" id="pfpFileInput" accept="image/*" style="display:none" onchange="handlePfpUpload(event)">
 
+  <script src="calendar.js"></script>
   <script>
     const appState = {
       currentTab: 'dashboard',
@@ -661,6 +663,7 @@ function renderCustomThemeCard() {
           ${[
             { id: "dashboard", label: "Dashboard" },
             { id: "log", label: "Log Contests" },
+            { id: "calendar", label: "Calendar" },
             { id: "community", label: "Community" },
             { id: "buddies", label: "Study Buddies" },
             { id: "about", label: "About us" },
@@ -696,6 +699,7 @@ function renderCustomThemeCard() {
      */
     function loadTab(tab) {
       if (!appState.serverOnline) return;
+      if (tab === "calendar") return mjCalendarLoad().then(() => renderApp());
       if (tab === "community") return run(loadCommunity);
       if (tab === "buddies" && appState.user?.buddyOptIn) return run(loadBuddies);
       if (tab === "settings" && appState.user?.isAdmin) return run(loadAdmin);
@@ -705,6 +709,7 @@ function renderCustomThemeCard() {
     function renderCurrentTab() {
       switch (appState.currentTab) {
         case "dashboard": return renderDashboard();
+        case "calendar": return renderCompetitionCalendar();
           
 case "topics": {
   const focus = Array.isArray(appState.user?.profile?.topics)
