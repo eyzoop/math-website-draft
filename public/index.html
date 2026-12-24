@@ -382,6 +382,116 @@
     .cl-reflection { padding:10px 12px; border-left:3px solid var(--bg-btn); background:var(--bg-card); margin:10px 0; white-space:pre-wrap; }
     @media(max-width:700px) { .cl-tag-row { grid-template-columns:1fr; } .cl-mini-grid { grid-template-columns:repeat(5,minmax(0,1fr)); } .cl-question-grid { gap:5px; } .cl-question { flex-direction:column; padding:6px; min-height:47px; } }
 
+    
+/* V3 navigation dropdowns */
+.mj-v3-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  position: relative;
+  z-index: 40;
+}
+
+.mj-v3-nav > .mj-nav-group,
+.mj-v3-nav > .mj-nav-link {
+  flex: 1 1 140px;
+  min-width: 120px;
+}
+
+.mj-v3-nav .mj-nav-link,
+.mj-v3-nav .mj-nav-trigger {
+  min-height: 50px;
+  font-size: 14px;
+}
+
+.mj-v3-nav .mj-nav-group {
+  position: relative;
+}
+
+.mj-v3-nav .mj-nav-trigger {
+  width: 100%;
+  height: 100%;
+}
+
+.mj-v3-nav .mj-caret {
+  font-size: 12px;
+  margin-left: 5px;
+}
+
+.mj-v3-nav .mj-nav-menu {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  min-width: 220px;
+  width: max(100%, 220px);
+  max-width: 290px;
+  padding: 7px;
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-card);
+  box-shadow: 0 8px 20px rgba(0,0,0,.13);
+  z-index: 90;
+}
+
+.mj-v3-nav .mj-nav-option {
+  width: 100%;
+  text-align: left;
+  display: block;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mj-v3-nav .mj-nav-option:hover,
+.mj-v3-nav .mj-nav-option.mj-selected {
+  background: var(--bg-nav);
+}
+
+.mj-v3-nav .mj-nav-group:nth-last-child(3) .mj-nav-menu {
+  left: auto;
+  right: 0;
+}
+
+.mj-v3-placeholder {
+  min-height: 280px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.mj-v3-placeholder h2 {
+  margin: 12px 0;
+}
+
+.mj-v3-placeholder p {
+  max-width: 520px;
+}
+
+.mj-dashboard-calendar {
+  margin-top: 22px;
+}
+
+@media (max-width: 660px) {
+  .mj-v3-nav > .mj-nav-group,
+  .mj-v3-nav > .mj-nav-link {
+    min-width: calc(50% - 6px);
+    flex-basis: calc(50% - 6px);
+  }
+
+  .mj-v3-nav .mj-nav-menu {
+    width: max(100%, 210px);
+  }
+}
+
   </style>
 </head>
 <body>
@@ -392,6 +502,7 @@
   <script>
     const appState = {
       currentTab: 'dashboard',
+      openNavMenu: null,
       logFlowStep: 0,
       communityStep: 'default',
       selectedContest: '',
@@ -657,30 +768,94 @@ function renderCustomThemeCard() {
       `;
     }
 
-    function renderNavigation() {
-      return `
-        <div class="navbar">
-          ${[
-            { id: "dashboard", label: "Dashboard" },
-            { id: "log", label: "Log Contests" },
-            { id: "calendar", label: "Calendar" },
-            { id: "community", label: "Community" },
-            { id: "buddies", label: "Study Buddies" },
-            { id: "about", label: "About us" },
-            { id: "settings", label: "Settings" }
-          ].map(e => `
-            <div
-              class="nav-tab ${appState.currentTab === e.id ? "active" : ""}"
-              onclick="switchTab('${e.id}')"
-            >
-              ${e.label}
-            </div>
+
+function toggleNavMenu(section) {
+  appState.openNavMenu =
+    appState.openNavMenu === section ? null : section;
+  renderApp();
+}
+
+function renderNavDropdown(label, section, items) {
+  const open = appState.openNavMenu === section;
+  const active = items.some(
+    ([id]) => appState.currentTab === id
+  );
+
+  return `
+    <div class="mj-nav-group">
+      <button type="button"
+        class="nav-tab mj-nav-trigger ${active ? "active" : ""}"
+        onclick="toggleNavMenu('${section}')"
+        aria-haspopup="true"
+        aria-expanded="${open}">
+        ${label}<span class="mj-caret">▾</span>
+      </button>
+
+      ${open ? `
+        <div class="mj-nav-menu" role="menu">
+          ${items.map(([id, title]) => `
+            <button type="button"
+              role="menuitem"
+              class="mj-nav-option ${appState.currentTab === id ? "mj-selected" : ""}"
+              onclick="switchTab('${id}')">
+              ${title}
+            </button>
           `).join("")}
         </div>
-      `;
-    }
+      ` : ""}
+    </div>
+  `;
+}
+
+function renderNavigation() {
+  return `
+    <nav class="navbar mj-v3-nav" aria-label="Main navigation">
+
+      <button type="button"
+        class="nav-tab mj-nav-link ${appState.currentTab === "dashboard" ? "active" : ""}"
+        onclick="switchTab('dashboard')">
+        Dashboard
+      </button>
+
+      ${renderNavDropdown("Community", "community", [
+        ["community", "Forums"],
+        ["buddies", "Study Buddies"],
+        ["peer-support", "Peer Support"],
+        ["newsletters", "Newsletters"]
+      ])}
+
+      ${renderNavDropdown("Quests", "quests", [
+        ["streaks", "Streak / Daily Quests"],
+        ["badges", "Badge Collection"],
+        ["shop", "Shop"]
+      ])}
+
+      ${renderNavDropdown("Competitions", "competitions", [
+        ["log", "Log Contests"],
+        ["user-mocks", "User Mocks"],
+        ["study-timers", "Study Timers"],
+        ["progress-logs", "Progress Logs"]
+      ])}
+
+      <button type="button"
+        class="nav-tab mj-nav-link ${appState.currentTab === "about" ? "active" : ""}"
+        onclick="switchTab('about')">
+        About Us
+      </button>
+
+      <button type="button"
+        class="nav-tab mj-nav-link ${appState.currentTab === "settings" ? "active" : ""}"
+        onclick="switchTab('settings')">
+        Settings
+      </button>
+
+    </nav>
+  `;
+}
+
 
     function switchTab(e) {
+      appState.openNavMenu = null;
       appState.currentTab = e;
       appState.error = "";
       appState.flash = "";
@@ -699,17 +874,39 @@ function renderCustomThemeCard() {
      */
     function loadTab(tab) {
       if (!appState.serverOnline) return;
-      if (tab === "calendar") return mjCalendarLoad().then(() => renderApp());
       if (tab === "community") return run(loadCommunity);
       if (tab === "buddies" && appState.user?.buddyOptIn) return run(loadBuddies);
       if (tab === "settings" && appState.user?.isAdmin) return run(loadAdmin);
       if ((tab === "log" || tab === "dashboard") && appState.user) return run(loadContestLogs);
     }
 
+    
+function renderV3Placeholder(title, section) {
+  return `
+    <section class="card mj-v3-placeholder">
+      <div style="font-size:40px">✨</div>
+      <h2>${esc(title)}</h2>
+      <p>
+        <b>Coming soon!</b>
+        This ${esc(section)} feature has a space in
+        Math Journey, but isn't implemented yet.
+      </p>
+      <p class="muted">
+        Your existing accounts, logs, community pages
+        and other features are unchanged.
+      </p>
+      <button type="button" class="btn plain"
+        onclick="switchTab('dashboard')">
+        ← Back to Dashboard
+      </button>
+    </section>
+  `;
+}
+
+    
     function renderCurrentTab() {
       switch (appState.currentTab) {
         case "dashboard": return renderDashboard();
-        case "calendar": return renderCompetitionCalendar();
           
 case "topics": {
   const focus = Array.isArray(appState.user?.profile?.topics)
@@ -796,6 +993,31 @@ case "topics": {
         case "log": return renderLogContests();
         case "community": return renderCommunity();
         case "buddies": return renderBuddies();
+          
+case "peer-support":
+  return renderV3Placeholder("Peer Support", "Community");
+
+case "newsletters":
+  return renderV3Placeholder("Newsletters", "Community");
+
+case "streaks":
+  return renderV3Placeholder("Streak / Daily Quests", "Quests");
+
+case "badges":
+  return renderV3Placeholder("Badge Collection", "Quests");
+
+case "shop":
+  return renderV3Placeholder("Shop", "Quests");
+
+case "user-mocks":
+  return renderV3Placeholder("User Mocks", "Competitions");
+
+case "study-timers":
+  return renderV3Placeholder("Study Timers", "Competitions");
+
+case "progress-logs":
+  return renderV3Placeholder("Progress Logs", "Competitions");
+
         case "about": return renderAboutUs();
         case "settings": return renderSettings();
         default: return renderDashboard();
@@ -898,6 +1120,9 @@ case "topics": {
             <button class="btn plain" onclick="appState.authMode='login'; renderApp();">Log in</button>
             <p class="muted" style="margin-top: 16px;">You can read the Community tab without an account.</p>
           </div>
+          <div class="mj-dashboard-calendar">
+  ${renderCompetitionCalendar()}
+</div>
         `;
       }
 
@@ -964,6 +1189,9 @@ case "topics": {
             </div>
           </div>
         `}
+        <div class="mj-dashboard-calendar">
+          ${renderCompetitionCalendar()}
+        </div>
       `;
     }
 
@@ -2119,8 +2347,16 @@ const CONTEST_TOPICS = {
       } catch {
         appState.serverOnline = false;
       }
-      renderApp();
+       renderApp();
       loadTab(appState.currentTab);
+
+      if (typeof mjCalendarLoad === "function") {
+        mjCalendarLoad().then(() => {
+          if (appState.currentTab === "dashboard") {
+            renderApp();
+          }
+        });
+      }
     }
 
     init();
