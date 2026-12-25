@@ -564,6 +564,84 @@
   cursor: pointer;
   opacity: .75;
 }
+    /* Guided tutorial panel */
+
+.mj-tour-panel,
+.mj-tour-mini {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 1300;
+  width: min(370px, calc(100vw - 36px));
+  border: 2px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: 0 8px 28px rgba(0,0,0,.22);
+}
+
+.mj-tour-panel {
+  padding: 18px;
+}
+
+.mj-tour-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  opacity: .85;
+}
+
+.mj-tour-panel h3 {
+  margin: 12px 0 6px;
+}
+
+.mj-tour-panel p {
+  line-height: 1.55;
+  font-size: 14px;
+}
+
+.mj-tour-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.mj-tour-link {
+  border: 0;
+  background: transparent;
+  color: var(--text-main);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  margin: 10px 0 0;
+  padding: 3px;
+}
+
+.mj-tour-mini {
+  width: auto;
+  max-width: calc(100vw - 36px);
+  padding: 12px 18px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mj-tour-highlight {
+  outline: 4px solid #f0a645 !important;
+  outline-offset: 4px;
+  scroll-margin-top: 90px;
+}
+
+@media (max-width: 650px) {
+  .mj-tour-panel {
+    max-height: 48vh;
+    overflow-y: auto;
+  }
+}
   </style>
 </head>
 <body>
@@ -575,6 +653,8 @@
     const appState = {
       currentTab: 'dashboard',
       onboardingStage: null,
+      onboardingStep: 0,
+      onboardingMinimized: false,
       openNavMenu: null,
       logFlowStep: 0,
       communityStep: 'default',
@@ -811,7 +891,9 @@ function renderCustomThemeCard() {
         </div>
         ${appState.authMode ? renderAuthModal() : ""}
         ${appState.onboardingStage === "welcome" ? renderOnboardingWelcome() : ""}
+        ${appState.onboardingStage === "guide" ? renderOnboardingGuide() : ""}
       `;
+      mjTourHighlight();
       const chat = document.getElementById("aiChatBox");
       if (chat) chat.scrollTop = chat.scrollHeight;
     }
@@ -859,6 +941,7 @@ function renderNavDropdown(label, section, items) {
     <div class="mj-nav-group">
       <button type="button"
         class="nav-tab mj-nav-trigger ${active ? "active" : ""}"
+        data-mj-nav="${section}"
         onclick="toggleNavMenu('${section}')"
         aria-haspopup="true"
         aria-expanded="${open}">
@@ -1138,14 +1221,225 @@ function renderOnboardingWelcome() {
   `;
 }
 
+const MJ_TOUR_STEPS = [
+  {
+    title: "Make Math Journey yours",
+    description: "Tell us your grade, interests, and goals. This helps personalize competitions and your calendar. Fill it out now or come back later.",
+    tab: "dashboard",
+    target: "#mj-tour-profile",
+    form: true
+  },
+  {
+    title: "Explore the competition calendar",
+    description: "Find national contests, local events, and testing dates. You can follow events and check official details.",
+    tab: "dashboard",
+    target: ".mj-dashboard-calendar"
+  },
+  {
+    title: "Meet the Community",
+    description: "Open the Community dropdown to discover Forums, Study Buddies, Peer Support, and Newsletters. We'll tour each one!",
+    tab: "dashboard",
+    menu: "community",
+    target: '[data-mj-nav="community"]'
+  },
+  {
+    title: "Forums & Question of the Week",
+    description: "Read the weekly question, post responses, ask for advice, or reply to other students. Be thoughtful and respectful.",
+    tab: "community",
+    target: "#mj-tour-qow"
+  },
+  {
+    title: "Find Study Buddies",
+    description: "Connect with students who share your math interests. Joining is optional, and safety rules apply.",
+    tab: "buddies",
+    target: ".tab-content"
+  },
+  {
+    title: "Peer Support",
+    description: "A future space to find encouragement when math feels stressful or discouraging. This section is coming soon.",
+    tab: "peer-support",
+    target: ".tab-content"
+  },
+  {
+    title: "Staff-written Newsletters",
+    description: "You'll be able to read math stories, opportunities, and updates written by the Math Journey team. Coming soon!",
+    tab: "newsletters",
+    target: ".tab-content"
+  },
+  {
+    title: "Your Competition tools",
+    description: "Open the Competitions dropdown. This is where you'll find your logs, future user-created mocks, study timers, and progress logs.",
+    tab: "dashboard",
+    menu: "competitions",
+    target: '[data-mj-nav="competitions"]'
+  },
+  {
+    title: "Log a contest",
+    description: "Choose your contest and mark individual problems correct, incorrect, or unanswered. You can also record reflections.",
+    tab: "log",
+    target: ".tab-content"
+  },
+  {
+    title: "View past contest logs",
+    description: "Review previous tests, see your question-by-question breakdowns, and reread your reflections.",
+    tab: "log",
+    history: true,
+    target: ".tab-content"
+  },
+  {
+    title: "More competition features",
+    description: "User Mocks, Study Timers, and Progress Logs will live here as they are developed. For now, Log Contests is ready to use.",
+    tab: "log",
+    menu: "competitions",
+    target: '[data-mj-nav="competitions"]'
+  },
+  {
+    title: "Quests and rewards",
+    description: "Daily quests and streaks will eventually earn Cookie Points. You'll be able to collect badges and unlock items in the shop. Rewards aren't active yet.",
+    tab: "streaks",
+    menu: "quests",
+    target: '[data-mj-nav="quests"]'
+  },
+  {
+    title: "You're ready for your Math Journey!",
+    description: "Set your own pace, try a first goal on your to-do list, and enjoy exploring math with others. Have fun!",
+    tab: "dashboard",
+    target: "#mj-tour-todo"
+  }
+];
+
 function startOnboarding() {
-  appState.onboardingStage = null;
-  appState.editingProfile = true;
-  switchTab("dashboard");
+  appState.onboardingStage = "guide";
+  appState.onboardingStep = 0;
+  appState.onboardingMinimized = false;
+  mjTourShowStep();
+}
+
+function mjTourShowStep() {
+  const step = MJ_TOUR_STEPS[appState.onboardingStep];
+  if (!step) return;
+
+  appState.currentTab = step.tab;
+  appState.openNavMenu = step.menu || null;
+  appState.error = "";
+
+  if (step.tab === "dashboard") {
+    appState.editingProfile = !!step.form;
+  }
+
+  if (step.tab === "community") {
+    appState.communityStep = "default";
+  }
+
+  if (step.tab === "log") {
+    appState.logFlowStep = step.history ? "history" : 0;
+  }
+
+  renderApp();
+  loadTab(step.tab);
+
+  requestAnimationFrame(() => mjTourHighlight(true));
+}
+
+function mjTourHighlight(scroll = false) {
+  if (
+    appState.onboardingStage !== "guide" ||
+    appState.onboardingMinimized
+  ) return;
+
+  const step = MJ_TOUR_STEPS[appState.onboardingStep];
+  const target = document.querySelector(step.target);
+
+  if (!target) return;
+
+  target.classList.add("mj-tour-highlight");
+
+  if (scroll) {
+    target.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+  }
+}
+
+function mjTourMove(direction) {
+  const next = appState.onboardingStep + direction;
+
+  if (next >= MJ_TOUR_STEPS.length) {
+    return skipOnboarding();
+  }
+
+  appState.onboardingStep = Math.max(0, next);
+  mjTourShowStep();
+}
+
+function mjTourMinimize() {
+  appState.onboardingMinimized = !appState.onboardingMinimized;
+  renderApp();
+
+  if (!appState.onboardingMinimized) {
+    requestAnimationFrame(() => mjTourHighlight(true));
+  }
+}
+
+function renderOnboardingGuide() {
+  const index = appState.onboardingStep;
+  const step = MJ_TOUR_STEPS[index];
+
+  if (!step) return "";
+
+  if (appState.onboardingMinimized) {
+    return `
+      <button class="mj-tour-mini" onclick="mjTourMinimize()">
+        ✨ Resume tutorial (${index + 1}/${MJ_TOUR_STEPS.length})
+      </button>
+    `;
+  }
+
+  return `
+    <aside class="mj-tour-panel"
+      role="region"
+      aria-label="Math Journey guided tour">
+
+      <div class="mj-tour-heading">
+        <span>Step ${index + 1} of ${MJ_TOUR_STEPS.length}</span>
+        <button class="mj-tour-link"
+          onclick="mjTourMinimize()">
+          Minimize −
+        </button>
+      </div>
+
+      <h3>${esc(step.title)}</h3>
+      <p>${esc(step.description)}</p>
+
+      <div class="mj-tour-actions">
+        ${index ? `
+          <button class="btn plain" onclick="mjTourMove(-1)">
+            ← Back
+          </button>
+        ` : ""}
+
+        <button class="btn" onclick="mjTourMove(1)">
+          ${index === MJ_TOUR_STEPS.length - 1
+            ? "Finish tour ✓"
+            : "Next →"}
+        </button>
+      </div>
+
+      <button class="mj-tour-link" onclick="skipOnboarding()">
+        Skip tutorial
+      </button>
+
+    </aside>
+  `;
 }
 
 function skipOnboarding() {
   appState.onboardingStage = null;
+  appState.onboardingMinimized = false;
+  appState.openNavMenu = null;
+  appState.editingProfile = false;
+  appState.currentTab = "dashboard";
   renderApp();
 }
     function renderAuthModal() {
@@ -1541,7 +1835,7 @@ function renderDashboardTodo() {
           <div class="card">
   ${renderDashboardTodo()}
 </div>
-          <div class="card">
+          <div class="card" id="mj-tour-todo">
             <h3>Suggested next steps</h3>
             ${nextSteps}
           </div>
@@ -1587,8 +1881,8 @@ function renderDashboardTodo() {
         </div>
       `;
       return `
-        <div class="card">
-          <h3>Customize your journey</h3>
+      <div class="card" id="mj-tour-profile">          
+      <h3>Customize your journey</h3>
           <p class="muted">Answer a few quick questions so we can suggest competitions, topics and study buddies for you.</p>
 
           <label><b>1. What grade are you in?</b></label>
@@ -2196,8 +2490,7 @@ const CONTEST_TOPICS = {
       const q = appState.qow;
       const e = `
         <div>
-          <div class="card clickable" onclick="${q ? `openResponses(${q.id})` : ""}">
-            <h4>Question of the Week: ${q ? esc(q.text) : "Loading..."}</h4>
+          <div class="card clickable" id="mj-tour-qow" onclick="${q ? `openResponses(${q.id})` : ""}">            <h4>Question of the Week: ${q ? esc(q.text) : "Loading..."}</h4>
             ${q ? `<p class="muted" style="margin: 4px 0 0 0;">Posted ${esc(fmtDate(q.created_at))}</p>` : ""}
             <p style="color:#888; font-size:13px; margin-top:8px; text-align:center;">Click to see responses</p>
           </div>
@@ -2676,6 +2969,11 @@ const CONTEST_TOPICS = {
               <button class="btn" style="width:100%; text-align:center;" onclick="appState.editingProfile=true; switchTab('dashboard');">
                 Edit my journey answers
               </button>
+              <button class="btn"
+  style="width:100%; text-align:center;"
+  onclick="appState.onboardingStage='welcome'; renderApp();">
+  Replay tutorial
+</button>
             </div>
           </div>
 
