@@ -491,7 +491,37 @@
     width: max(100%, 210px);
   }
 }
+/* Dashboard to-do list */
+.mj-todo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border-color);
+}
 
+.mj-todo-row input[type="checkbox"] {
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  margin: 0;
+}
+
+.mj-todo-text {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.mj-todo-done {
+  text-decoration: line-through;
+  opacity: 0.58;
+}
+
+.mj-todo-row .btn {
+  padding: 4px 7px;
+  font-size: 11px;
+}
   </style>
 </head>
 <body>
@@ -1109,7 +1139,261 @@ case "progress-logs":
         .sort((a, b) => Math.abs(a.level - target) - Math.abs(b.level - target) || a.level - b.level)
         .slice(0, 3);
     }
+const MJ_FIRST_TASKS = [
+  ["profile", "Customize your Math Journey profile"],
+  ["calendar", "Explore the competition calendar"],
+  ["contest", "Log your first contest"],
+  ["community", "Visit the Question of the Week"]
+];
 
+const MJ_DAILY_SUGGESTIONS = [
+  "Explore an upcoming competition",
+  "Review mistakes from a practice test",
+  "Visit the Question of the Week",
+  "Review a topic you want to learn",
+  "Write a short reflection about your practice"
+];
+
+function mjTodoKey() {
+  return "mj-todo-v3:" + appState.user.username.toLowerCase();
+}
+
+function mjTodoToday() {
+  const d = new Date();
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0")
+  ].join("-");
+}
+
+function mjTodoRead() {
+  let state;
+
+  try {
+    state = JSON.parse(localStorage.getItem(mjTodoKey()) || "null");
+  } catch {}
+
+  if (!state || typeof state !== "object" || Array.isArray(state)) {
+    state = {};
+  }
+
+  if (!state.firstDone || typeof state.firstDone !== "object") {
+    state.firstDone = {};
+  }
+
+  if (!Array.isArray(state.custom)) {
+    state.custom = [];
+  }
+
+  state.custom = state.custom.filter(
+    t => t && typeof t.id === "string" && typeof t.text === "string"
+  ).slice(0, 20);
+
+  const today = mjTodoToday();
+
+  if (state.day !== today) {
+    const date = new Date();
+
+    const index = (
+      date.getFullYear() * 366 +
+      date.getMonth() * 31 +
+      date.getDate()
+    ) % MJ_DAILY_SUGGESTIONS.length;
+
+    state.day = today;
+    state.dailyIndex = index;
+    state.dailyText = MJ_DAILY_SUGGESTIONS[index];
+    state.dailyDone = false;
+
+    try {
+      localStorage.setItem(mjTodoKey(), JSON.stringify(state));
+    } catch {}
+  }
+
+  return state;
+}
+
+function mjTodoSave(state) {
+  try {
+    localStorage.setItem(mjTodoKey(), JSON.stringify(state));
+  } catch {}
+
+  renderApp();
+}
+
+function mjTodoToggle(kind, id) {
+  const state = mjTodoRead();
+
+  if (kind === "first") {
+    state.firstDone[id] = !state.firstDone[id];
+  }
+
+  if (kind === "daily") {
+    state.dailyDone = !state.dailyDone;
+  }
+
+  if (kind === "custom") {
+    const item = state.custom.find(t => t.id === id);
+    if (item) item.done = !item.done;
+  }
+
+  mjTodoSave(state);
+}
+
+function mjTodoEdit(kind, id) {
+  const state = mjTodoRead();
+
+  const item = kind === "custom"
+    ? state.custom.find(t => t.id === id)
+    : null;
+
+  const current = kind === "daily"
+    ? state.dailyText
+    : item?.text;
+
+  if (!current) return;
+
+  const edited = prompt("Edit task:", current);
+
+  if (edited === null || !edited.trim()) return;
+
+  if (kind === "daily") {
+    state.dailyText = edited.trim().slice(0, 100);
+  } else if (item) {
+    item.text = edited.trim().slice(0, 100);
+  }
+
+  mjTodoSave(state);
+}
+
+function mjTodoAdd() {
+  const state = mjTodoRead();
+
+  if (state.custom.length >= 20) {
+    return alert("Finish or remove some tasks before adding more.");
+  }
+
+  const text = prompt("Add a task:");
+
+  if (!text || !text.trim()) return;
+
+  state.custom.push({
+    id: Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 6),
+    text: text.trim().slice(0, 100),
+    done: false
+  });
+
+  mjTodoSave(state);
+}
+
+function mjTodoDelete(id) {
+  const state = mjTodoRead();
+
+  state.custom = state.custom.filter(t => t.id !== id);
+
+  mjTodoSave(state);
+}
+
+function mjTodoAnotherSuggestion() {
+  const state = mjTodoRead();
+
+  state.dailyIndex =
+    (Number(state.dailyIndex) + 1) %
+    MJ_DAILY_SUGGESTIONS.length;
+
+  state.dailyText = MJ_DAILY_SUGGESTIONS[state.dailyIndex];
+  state.dailyDone = false;
+
+  mjTodoSave(state);
+}
+
+function renderDashboardTodo() {
+  const todo = mjTodoRead();
+
+  const firstCompleted = MJ_FIRST_TASKS.filter(
+    ([id]) => todo.firstDone[id]
+  ).length;
+
+  return `
+    <h3>✅ My To-Do List</h3>
+    <p class="muted">
+      Small steps count! Check off your goals at your own pace.
+    </p>
+
+    <h4>Today's suggestion</h4>
+
+    <div class="mj-todo-row">
+      <input type="checkbox"
+        aria-label="Complete today's task"
+        ${todo.dailyDone ? "checked" : ""}
+        onchange="mjTodoToggle('daily')">
+
+      <span class="mj-todo-text ${todo.dailyDone ? "mj-todo-done" : ""}">
+        ${esc(todo.dailyText)}
+      </span>
+
+      <button class="btn small plain" onclick="mjTodoEdit('daily')">
+        Edit
+      </button>
+    </div>
+
+    <button class="btn small plain"
+      onclick="mjTodoAnotherSuggestion()">
+      ↻ Another suggestion
+    </button>
+
+    <h4>Getting started (${firstCompleted}/${MJ_FIRST_TASKS.length})</h4>
+
+    ${MJ_FIRST_TASKS.map(([id, label]) => `
+      <div class="mj-todo-row">
+        <input type="checkbox"
+          aria-label="${esc(label)}"
+          ${todo.firstDone[id] ? "checked" : ""}
+          onchange="mjTodoToggle('first','${id}')">
+
+        <span class="mj-todo-text ${todo.firstDone[id] ? "mj-todo-done" : ""}">
+          ${esc(label)}
+        </span>
+      </div>
+    `).join("")}
+
+    <h4>My tasks</h4>
+
+    ${todo.custom.map(task => `
+      <div class="mj-todo-row">
+        <input type="checkbox"
+          aria-label="${esc(task.text)}"
+          ${task.done ? "checked" : ""}
+          onchange="mjTodoToggle('custom','${task.id}')">
+
+        <span class="mj-todo-text ${task.done ? "mj-todo-done" : ""}">
+          ${esc(task.text)}
+        </span>
+
+        <button class="btn small plain"
+          onclick="mjTodoEdit('custom','${task.id}')">
+          Edit
+        </button>
+
+        <button class="btn small plain"
+          onclick="mjTodoDelete('${task.id}')">
+          ×
+        </button>
+      </div>
+    `).join("")}
+
+    <button class="btn small" onclick="mjTodoAdd()">
+      + Add my own task
+    </button>
+
+    <p class="muted" style="margin-top:10px">
+      Saved in this browser for now. Account syncing and
+      automatic task completion are coming later.
+    </p>
+  `;
+}
     function renderDashboard() {
       if (!appState.user) {
         return `
@@ -1159,9 +1443,8 @@ case "progress-logs":
       return `
         <div class="grid-2">
           <div class="card">
-            <h3>My last contest:</h3>
-            ${pie}
-          </div>
+  ${renderDashboardTodo()}
+</div>
           <div class="card">
             <h3>Suggested next steps</h3>
             ${nextSteps}
