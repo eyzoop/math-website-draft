@@ -522,6 +522,48 @@
   padding: 4px 7px;
   font-size: 11px;
 }
+    /* First-time welcome screen */
+.mj-welcome-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 20, 35, .55);
+  z-index: 1200;
+}
+
+.mj-welcome-card {
+  width: 100%;
+  max-width: 450px;
+  padding: 32px 24px;
+  text-align: center;
+  border: 2px solid var(--border-color);
+  border-radius: 18px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: 0 10px 35px rgba(0,0,0,.2);
+}
+
+.mj-welcome-card .btn {
+  display: block;
+  width: 100%;
+  margin: 20px auto 0;
+}
+
+.mj-welcome-skip {
+  display: block;
+  background: transparent;
+  border: 0;
+  color: var(--text-main);
+  margin: 14px auto 0;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+  opacity: .75;
+}
   </style>
 </head>
 <body>
@@ -532,6 +574,7 @@
   <script>
     const appState = {
       currentTab: 'dashboard',
+      onboardingStage: null,
       openNavMenu: null,
       logFlowStep: 0,
       communityStep: 'default',
@@ -767,6 +810,7 @@ function renderCustomThemeCard() {
           ${renderCurrentTab()}
         </div>
         ${appState.authMode ? renderAuthModal() : ""}
+        ${appState.onboardingStage === "welcome" ? renderOnboardingWelcome() : ""}
       `;
       const chat = document.getElementById("aiChatBox");
       if (chat) chat.scrollTop = chat.scrollHeight;
@@ -1059,7 +1103,51 @@ case "progress-logs":
     | ACCOUNTS
     |--------------------------------------------------------------------------
     */
+function renderOnboardingWelcome() {
+  return `
+    <div class="mj-welcome-overlay"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="mj-welcome-title">
 
+      <div class="mj-welcome-card">
+        <div style="font-size:40px;">✨</div>
+
+        <h2 id="mj-welcome-title">
+          Welcome to Math Journey!
+        </h2>
+
+        <p>
+          Math is more than a test score.
+          Track your progress, explore competitions,
+          and find a community that cheers you on.
+        </p>
+
+        <button class="btn" type="button"
+          onclick="startOnboarding()">
+          Start exploring →
+        </button>
+
+        <button class="mj-welcome-skip" type="button"
+          onclick="skipOnboarding()">
+          Skip tutorial
+        </button>
+      </div>
+
+    </div>
+  `;
+}
+
+function startOnboarding() {
+  appState.onboardingStage = null;
+  appState.editingProfile = true;
+  switchTab("dashboard");
+}
+
+function skipOnboarding() {
+  appState.onboardingStage = null;
+  renderApp();
+}
     function renderAuthModal() {
       const isLogin = appState.authMode === "login";
       return `
@@ -1101,11 +1189,17 @@ case "progress-logs":
         const data = await api(isLogin ? "/api/auth/login" : "/api/auth/register", body);
         appState.user = data.user;
         appState.authMode = null;
-        appState.flash = isLogin ? `Welcome back, ${data.user.username}!` : "Account created! Fill out the short form on your dashboard to get started.";
-        await loadContestLogs();
-        loadTab(appState.currentTab);
-      });
-    }
+        appState.flash = isLogin
+            ? `Welcome back, ${data.user.username}!`
+            : "";
+          
+          if (!isLogin) {
+            appState.onboardingStage = "welcome";
+            appState.currentTab = "dashboard";
+          }        await loadContestLogs();
+                  loadTab(appState.currentTab);
+                });
+              }
 
     function logout() {
       run(async () => {
