@@ -642,6 +642,35 @@
     overflow-y: auto;
   }
 }
+    /* Linked to-do tasks and editable-task modal */
+.mj-todo-go { flex: 0 0 auto; }
+.mj-task-overlay {
+  position: fixed; inset: 0; z-index: 1600;
+  background: rgba(18, 22, 35, .58);
+  display: flex; align-items: center; justify-content: center; padding: 18px;
+}
+.mj-task-dialog {
+  background: var(--bg-card); color: var(--text-main);
+  border: 2px solid var(--border-color); border-radius: 16px;
+  width: min(100%, 470px); max-height: 90vh; overflow: auto;
+  padding: 22px; box-shadow: 0 10px 36px rgba(0,0,0,.25);
+}
+.mj-task-dialog h2 { margin-top: 0; }
+.mj-task-dialog label { display: block; font-weight: 650; margin-top: 12px; }
+.mj-task-dialog .mj-task-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.mj-task-dialog .mj-task-actions .btn { flex: 1 1 130px; }
+
+/* Tutorial: indicate the actual button students should click */
+.mj-tour-click-target { position: relative; padding-right: 92px !important; }
+.mj-tour-click-target::after {
+  content: "👆 Click here"; position: absolute; right: 7px;
+  top: 50%; transform: translateY(-50%);
+  font-size: 11px; font-weight: 800; white-space: nowrap;
+  padding: 3px 5px; border-radius: 5px;
+  color: #222; background: #ffe2a0; pointer-events: none;
+}
+.mj-tour-highlight { outline-offset: 4px; }
+.mj-tour-waiting { font-size: 12px; font-weight: 700; margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -655,6 +684,7 @@
       onboardingStage: null,
       onboardingStep: 0,
       onboardingMinimized: false,
+      todoEditor: null,
       openNavMenu: null,
       logFlowStep: 0,
       communityStep: 'default',
@@ -892,6 +922,7 @@ function renderCustomThemeCard() {
         ${appState.authMode ? renderAuthModal() : ""}
         ${appState.onboardingStage === "welcome" ? renderOnboardingWelcome() : ""}
         ${appState.onboardingStage === "guide" ? renderOnboardingGuide() : ""}
+        ${appState.todoEditor ? renderTodoEditor() : ""}
       `;
       mjTourHighlight();
       const chat = document.getElementById("aiChatBox");
@@ -1483,6 +1514,7 @@ function skipOnboarding() {
         const data = await api(isLogin ? "/api/auth/login" : "/api/auth/register", body);
         appState.user = data.user;
         appState.authMode = null;
+        mjTodoHydrateFromAccount();
         appState.flash = isLogin
             ? `Welcome back, ${data.user.username}!`
             : "";
@@ -1530,19 +1562,34 @@ loadTab(appState.currentTab);
         .slice(0, 3);
     }
 const MJ_FIRST_TASKS = [
-  ["profile", "Customize your Math Journey profile"],
-  ["calendar", "Explore the competition calendar"],
-  ["contest", "Log your first contest"],
-  ["community", "Visit the Question of the Week"]
+  ["profile", "Customize your Math Journey profile", "profile"],
+  ["calendar", "Explore the competition calendar", "calendar"],
+  ["contest", "Log your first contest", "log"],
+  ["community", "Visit the Question of the Week", "qow"]
 ];
 
 const MJ_DAILY_SUGGESTIONS = [
-  "Explore an upcoming competition",
-  "Review mistakes from a practice test",
-  "Visit the Question of the Week",
-  "Review a topic you want to learn",
-  "Write a short reflection about your practice"
+  { text: "Explore an upcoming competition", action: "calendar" },
+  { text: "Review mistakes from a practice test", action: "history" },
+  { text: "Visit the Question of the Week", action: "qow" },
+  { text: "Review a topic you want to learn", action: "topics" },
+  { text: "Write a reflection about your practice", action: "log" }
 ];
+
+const MJ_TASK_LINKS = {
+  none: "No link — checklist only",
+  profile: "Customize Your Journey",
+  calendar: "Competition Calendar",
+  log: "Log Contests",
+  history: "View Past Contest Logs",
+  qow: "Forums / Question of the Week",
+  topics: "Topics to Learn",
+  buddies: "Study Buddies",
+  quests: "Daily Quests",
+  external: "An external website (HTTPS)"
+};
+
+let mjTodoWriteQueue = Promise.resolve();
 
 function mjTodoKey() {
   return "mj-todo-v3:" + appState.user.username.toLowerCase();
@@ -1550,238 +1597,263 @@ function mjTodoKey() {
 
 function mjTodoToday() {
   const d = new Date();
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, "0"),
-    String(d.getDate()).padStart(2, "0")
-  ].join("-");
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0")].join("-");
 }
 
 function mjTodoRead() {
   let state;
-
-  try {
-    state = JSON.parse(localStorage.getItem(mjTodoKey()) || "null");
-  } catch {}
-
-  if (!state || typeof state !== "object" || Array.isArray(state)) {
-    state = {};
-  }
-
-  if (!state.firstDone || typeof state.firstDone !== "object") {
-    state.firstDone = {};
-  }
-
-  if (!Array.isArray(state.custom)) {
-    state.custom = [];
-  }
-
-  state.custom = state.custom.filter(
-    t => t && typeof t.id === "string" && typeof t.text === "string"
-  ).slice(0, 20);
+  try { state = JSON.parse(localStorage.getItem(mjTodoKey()) || "null"); }
+  catch { state = null; }
+  if (!state || typeof state !== "object" || Array.isArray(state)) state = {};
+  if (!state.firstDone || typeof state.firstDone !== "object") state.firstDone = {};
+  if (!Array.isArray(state.custom)) state.custom = [];
+  state.custom = state.custom.filter(t => t && typeof t.id === "string" &&
+    /^[a-z0-9_-]{1,40}$/i.test(t.id) && typeof t.text === "string")
+    .slice(0, 20).map(t => ({ ...t,
+      action: Object.hasOwn(MJ_TASK_LINKS, t.action) ? t.action : "none" }));
 
   const today = mjTodoToday();
-
   if (state.day !== today) {
-    const date = new Date();
-
-    const index = (
-      date.getFullYear() * 366 +
-      date.getMonth() * 31 +
-      date.getDate()
-    ) % MJ_DAILY_SUGGESTIONS.length;
-
+    const d = new Date();
+    const index = (d.getFullYear() * 366 + d.getMonth() * 31 + d.getDate())
+      % MJ_DAILY_SUGGESTIONS.length;
     state.day = today;
     state.dailyIndex = index;
-    state.dailyText = MJ_DAILY_SUGGESTIONS[index];
+    state.dailyText = MJ_DAILY_SUGGESTIONS[index].text;
+    state.dailyAction = MJ_DAILY_SUGGESTIONS[index].action;
+    state.dailyUrl = "";
     state.dailyDone = false;
-
-    try {
-      localStorage.setItem(mjTodoKey(), JSON.stringify(state));
-    } catch {}
+    try { localStorage.setItem(mjTodoKey(), JSON.stringify(state)); } catch {}
+  } else if (!Object.hasOwn(MJ_TASK_LINKS, state.dailyAction)) {
+    state.dailyAction = MJ_DAILY_SUGGESTIONS.find(x => x.text === state.dailyText)?.action || "none";
   }
-
   return state;
 }
 
-function mjTodoSave(state) {
-  try {
-    localStorage.setItem(mjTodoKey(), JSON.stringify(state));
-  } catch {}
+function mjTodoHydrateFromAccount() {
+  if (!appState.user) return;
+  const remote = appState.user.todoState;
+  if (remote && typeof remote === "object" && Object.keys(remote).length) {
+    try { localStorage.setItem(mjTodoKey(), JSON.stringify(remote)); } catch {}
+  } else {
+    // Carry over any to-do list this browser created before account syncing existed.
+    try {
+      const saved = localStorage.getItem(mjTodoKey());
+      if (saved) {
+        const state = JSON.parse(saved);
+        if (state && typeof state === "object") mjTodoSave(state);
+      }
+    } catch {}
+  }
+}
 
+function mjTodoSave(state) {
+  const snapshot = JSON.parse(JSON.stringify(state));
+  try { localStorage.setItem(mjTodoKey(), JSON.stringify(snapshot)); } catch {}
   renderApp();
+  const accountId = appState.user?.id;
+  if (!accountId) return;
+  // Serialize writes so rapid checkbox clicks cannot save in the wrong order.
+  mjTodoWriteQueue = mjTodoWriteQueue.catch(() => {})
+    .then(() => appState.user?.id === accountId
+      ? api("/api/me/todo", { state: snapshot }, "PUT") : null)
+    .then(reply => {
+      if (reply && appState.user?.id === accountId) appState.user.todoState = reply.state;
+    })
+    .catch(error => {
+      appState.error = "Your tasks are saved in this browser, but account syncing failed: " + error.message;
+      renderApp();
+    });
 }
 
 function mjTodoToggle(kind, id) {
   const state = mjTodoRead();
-
-  if (kind === "first") {
-    state.firstDone[id] = !state.firstDone[id];
-  }
-
-  if (kind === "daily") {
-    state.dailyDone = !state.dailyDone;
-  }
-
-  if (kind === "custom") {
+  if (kind === "first") state.firstDone[id] = !state.firstDone[id];
+  else if (kind === "daily") state.dailyDone = !state.dailyDone;
+  else if (kind === "custom") {
     const item = state.custom.find(t => t.id === id);
     if (item) item.done = !item.done;
   }
-
   mjTodoSave(state);
+}
+
+function mjTodoGo(kind, id) {
+  const state = mjTodoRead();
+  let action = "none", url = "";
+  if (kind === "daily") {
+    action = state.dailyAction;
+    url = state.dailyUrl;
+  } else if (kind === "first") {
+    action = MJ_FIRST_TASKS.find(t => t[0] === id)?.[2] || "none";
+  } else if (kind === "custom") {
+    const item = state.custom.find(t => t.id === id);
+    action = item?.action || "none";
+    url = item?.url || "";
+  }
+
+  if (action === "external") {
+    try {
+      const link = new URL(url);
+      if (link.protocol === "https:") window.open(link.href, "_blank", "noopener,noreferrer");
+    } catch { alert("This task's website link is invalid."); }
+    return;
+  }
+  if (action === "profile") {
+    appState.editingProfile = true;
+    return switchTab("dashboard");
+  }
+  if (action === "calendar") {
+    appState.editingProfile = false;
+    switchTab("dashboard");
+    return requestAnimationFrame(() => document.querySelector(".mj-dashboard-calendar")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+  if (action === "history") {
+    switchTab("log");
+    appState.logFlowStep = "history";
+    return renderApp();
+  }
+  if (action === "qow") {
+    switchTab("community");
+    return requestAnimationFrame(() => document.getElementById("mj-tour-qow")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  }
+  const routes = { log: "log", topics: "topics", buddies: "buddies", quests: "streaks" };
+  if (routes[action]) switchTab(routes[action]);
 }
 
 function mjTodoEdit(kind, id) {
-  const state = mjTodoRead();
-
-  const item = kind === "custom"
-    ? state.custom.find(t => t.id === id)
-    : null;
-
-  const current = kind === "daily"
-    ? state.dailyText
-    : item?.text;
-
-  if (!current) return;
-
-  const edited = prompt("Edit task:", current);
-
-  if (edited === null || !edited.trim()) return;
-
-  if (kind === "daily") {
-    state.dailyText = edited.trim().slice(0, 100);
-  } else if (item) {
-    item.text = edited.trim().slice(0, 100);
-  }
-
-  mjTodoSave(state);
+  appState.todoEditor = { kind, id: id || null };
+  renderApp();
 }
 
 function mjTodoAdd() {
-  const state = mjTodoRead();
-
-  if (state.custom.length >= 20) {
-    return alert("Finish or remove some tasks before adding more.");
+  if (mjTodoRead().custom.length >= 20) {
+    return alert("Remove some tasks before adding more (20 maximum).");
   }
+  appState.todoEditor = { kind: "custom", id: null };
+  renderApp();
+}
 
-  const text = prompt("Add a task:");
+function mjTodoCloseEditor() {
+  appState.todoEditor = null;
+  renderApp();
+}
 
-  if (!text || !text.trim()) return;
+function renderTodoEditor() {
+  const editor = appState.todoEditor;
+  if (!editor) return "";
+  const state = mjTodoRead();
+  const item = editor.kind === "daily"
+    ? { text: state.dailyText, action: state.dailyAction || "none", url: state.dailyUrl || "" }
+    : state.custom.find(t => t.id === editor.id) || { text: "", action: "none", url: "" };
 
-  state.custom.push({
-    id: Date.now().toString(36) +
-        Math.random().toString(36).slice(2, 6),
-    text: text.trim().slice(0, 100),
-    done: false
-  });
+  return `
+    <div class="mj-task-overlay" onclick="if(event.target===this) mjTodoCloseEditor()">
+      <section class="mj-task-dialog" role="dialog" aria-modal="true" aria-labelledby="mj-task-heading">
+        <h2 id="mj-task-heading">${editor.id || editor.kind === "daily" ? "Edit task" : "Add a task"}</h2>
+        <label for="mj-task-text">Task</label>
+        <input id="mj-task-text" maxlength="100" value="${esc(item.text)}" placeholder="e.g. Review geometry mistakes">
+        <label for="mj-task-link">Where should this task take you?</label>
+        <select id="mj-task-link" onchange="document.getElementById('mj-task-url-wrap').hidden=this.value!=='external'">
+          ${Object.entries(MJ_TASK_LINKS).map(([key, label]) => `
+            <option value="${key}" ${item.action === key ? "selected" : ""}>${esc(label)}</option>
+          `).join("")}
+        </select>
+        <div id="mj-task-url-wrap" ${item.action === "external" ? "" : "hidden"}>
+          <label for="mj-task-url">Website link (must start with https://)</label>
+          <input id="mj-task-url" type="url" maxlength="300" value="${esc(item.url || "")}" placeholder="https://example.org/lesson">
+        </div>
+        <div class="mj-task-actions">
+          <button class="btn" onclick="mjTodoSaveEditor()">Save task</button>
+          <button class="btn plain" onclick="mjTodoCloseEditor()">Cancel</button>
+        </div>
+      </section>
+    </div>`;
+}
 
+function mjTodoSaveEditor() {
+  const editor = appState.todoEditor;
+  if (!editor) return;
+  const text = document.getElementById("mj-task-text").value.trim().slice(0, 100);
+  const action = document.getElementById("mj-task-link").value;
+  if (!text) return alert("Please enter a task description.");
+  let url = "";
+  if (action === "external") {
+    try {
+      const parsed = new URL(document.getElementById("mj-task-url").value.trim());
+      if (parsed.protocol !== "https:" || parsed.href.length > 300) throw new Error();
+      url = parsed.href;
+    } catch { return alert("Please enter a valid HTTPS website link."); }
+  }
+  const state = mjTodoRead();
+  if (editor.kind === "daily") {
+    state.dailyText = text;
+    state.dailyAction = action;
+    state.dailyUrl = url;
+  } else if (editor.id) {
+    const item = state.custom.find(t => t.id === editor.id);
+    if (item) Object.assign(item, { text, action, url });
+  } else if (state.custom.length < 20) {
+    state.custom.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      text, action, url, done: false
+    });
+  }
+  appState.todoEditor = null;
   mjTodoSave(state);
 }
 
 function mjTodoDelete(id) {
   const state = mjTodoRead();
-
   state.custom = state.custom.filter(t => t.id !== id);
-
   mjTodoSave(state);
 }
 
 function mjTodoAnotherSuggestion() {
   const state = mjTodoRead();
-
-  state.dailyIndex =
-    (Number(state.dailyIndex) + 1) %
-    MJ_DAILY_SUGGESTIONS.length;
-
-  state.dailyText = MJ_DAILY_SUGGESTIONS[state.dailyIndex];
+  state.dailyIndex = (Number(state.dailyIndex) + 1) % MJ_DAILY_SUGGESTIONS.length;
+  const suggestion = MJ_DAILY_SUGGESTIONS[state.dailyIndex];
+  state.dailyText = suggestion.text;
+  state.dailyAction = suggestion.action;
+  state.dailyUrl = "";
   state.dailyDone = false;
-
   mjTodoSave(state);
 }
 
 function renderDashboardTodo() {
   const todo = mjTodoRead();
-
-  const firstCompleted = MJ_FIRST_TASKS.filter(
-    ([id]) => todo.firstDone[id]
-  ).length;
-
+  const firstCompleted = MJ_FIRST_TASKS.filter(([id]) => todo.firstDone[id]).length;
   return `
     <h3>✅ My To-Do List</h3>
-    <p class="muted">
-      Small steps count! Check off your goals at your own pace.
-    </p>
-
+    <p class="muted">Small steps count! Check off your goals at your own pace.</p>
     <h4>Today's suggestion</h4>
-
     <div class="mj-todo-row">
-      <input type="checkbox"
-        aria-label="Complete today's task"
-        ${todo.dailyDone ? "checked" : ""}
-        onchange="mjTodoToggle('daily')">
-
-      <span class="mj-todo-text ${todo.dailyDone ? "mj-todo-done" : ""}">
-        ${esc(todo.dailyText)}
-      </span>
-
-      <button class="btn small plain" onclick="mjTodoEdit('daily')">
-        Edit
-      </button>
+      <input type="checkbox" aria-label="Complete today's task" ${todo.dailyDone ? "checked" : ""} onchange="mjTodoToggle('daily')">
+      <span class="mj-todo-text ${todo.dailyDone ? "mj-todo-done" : ""}">${esc(todo.dailyText)}</span>
+      ${todo.dailyAction !== "none" ? '<button class="btn small mj-todo-go" onclick="mjTodoGo(\'daily\')">Go →</button>' : ""}
+      <button class="btn small plain" onclick="mjTodoEdit('daily')">Edit</button>
     </div>
-
-    <button class="btn small plain"
-      onclick="mjTodoAnotherSuggestion()">
-      ↻ Another suggestion
-    </button>
-
+    <button class="btn small plain" onclick="mjTodoAnotherSuggestion()">↻ Another suggestion</button>
     <h4>Getting started (${firstCompleted}/${MJ_FIRST_TASKS.length})</h4>
-
     ${MJ_FIRST_TASKS.map(([id, label]) => `
       <div class="mj-todo-row">
-        <input type="checkbox"
-          aria-label="${esc(label)}"
-          ${todo.firstDone[id] ? "checked" : ""}
-          onchange="mjTodoToggle('first','${id}')">
-
-        <span class="mj-todo-text ${todo.firstDone[id] ? "mj-todo-done" : ""}">
-          ${esc(label)}
-        </span>
-      </div>
-    `).join("")}
-
+        <input type="checkbox" aria-label="${esc(label)}" ${todo.firstDone[id] ? "checked" : ""} onchange="mjTodoToggle('first','${id}')">
+        <span class="mj-todo-text ${todo.firstDone[id] ? "mj-todo-done" : ""}">${esc(label)}</span>
+        <button class="btn small mj-todo-go" onclick="mjTodoGo('first','${id}')">Go →</button>
+      </div>`).join("")}
     <h4>My tasks</h4>
-
     ${todo.custom.map(task => `
       <div class="mj-todo-row">
-        <input type="checkbox"
-          aria-label="${esc(task.text)}"
-          ${task.done ? "checked" : ""}
-          onchange="mjTodoToggle('custom','${task.id}')">
-
-        <span class="mj-todo-text ${task.done ? "mj-todo-done" : ""}">
-          ${esc(task.text)}
-        </span>
-
-        <button class="btn small plain"
-          onclick="mjTodoEdit('custom','${task.id}')">
-          Edit
-        </button>
-
-        <button class="btn small plain"
-          onclick="mjTodoDelete('${task.id}')">
-          ×
-        </button>
-      </div>
-    `).join("")}
-
-    <button class="btn small" onclick="mjTodoAdd()">
-      + Add my own task
-    </button>
-
-    <p class="muted" style="margin-top:10px">
-      Saved in this browser for now. Account syncing and
-      automatic task completion are coming later.
-    </p>
+        <input type="checkbox" aria-label="${esc(task.text)}" ${task.done ? "checked" : ""} onchange="mjTodoToggle('custom','${task.id}')">
+        <span class="mj-todo-text ${task.done ? "mj-todo-done" : ""}">${esc(task.text)}</span>
+        ${task.action !== "none" ? `<button class="btn small mj-todo-go" onclick="mjTodoGo('custom','${task.id}')">Go →</button>` : ""}
+        <button class="btn small plain" onclick="mjTodoEdit('custom','${task.id}')">Edit</button>
+        <button class="btn small plain" onclick="mjTodoDelete('${task.id}')">×</button>
+      </div>`).join("")}
+    <button class="btn small" onclick="mjTodoAdd()">+ Add my own task</button>
+    <p class="muted" style="margin-top:10px">Your tasks sync to your account when the server is available.</p>
   `;
 }
     function renderDashboard() {
@@ -3018,6 +3090,7 @@ const CONTEST_TOPICS = {
         const [config, me] = await Promise.all([api("/api/config"), api("/api/me")]);
         appState.config = config;
         appState.user = me.user;
+        if (appState.user) mjTodoHydrateFromAccount();
         if (new URLSearchParams(location.search).get("google") === "failed") {
           appState.error = "Google sign-in didn't work. Please try again.";
         }
