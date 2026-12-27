@@ -174,6 +174,9 @@ ensureColumn("contest_logs", "incorrect", "INTEGER");
 ensureColumn("contest_logs", "unanswered", "INTEGER");
 ensureColumn("contest_logs", "reflections", "TEXT NOT NULL DEFAULT '{}'");
 ensureColumn("contest_logs", "details", "TEXT NOT NULL DEFAULT '{}'");
+ensureColumn("users", "todo_state", "TEXT NOT NULL DEFAULT '{}'");
+ensureColumn("users", "onboarding_step", "INTEGER NOT NULL DEFAULT -2");
+ensureColumn("users", "onboarding_complete", "INTEGER NOT NULL DEFAULT 0");
 
 if (!db.prepare("SELECT id FROM qow LIMIT 1").get()) {
   db.prepare("INSERT INTO qow (text) VALUES (?)").run(
@@ -333,7 +336,13 @@ function publicUser(user) {
     isAdmin: isAdmin(user),
     profile: parseProfile(user),
     buddyOptIn: Boolean(user.buddy_opt_in),
-    buddyIntro: user.buddy_intro || ""
+    buddyIntro: user.buddy_intro || "",
+onboardingStep: user.onboarding_step,
+onboardingComplete: Boolean(user.onboarding_complete),
+todoState: (() => {
+  try { return JSON.parse(user.todo_state || "{}"); }
+  catch { return {}; }
+})()
   };
 }
 
@@ -410,6 +419,69 @@ app.get("/api/config", (req, res) => {
 
 app.get("/api/me", (req, res) => {
   res.json({ user: req.user ? publicUser(req.user) : null });
+});
+app.put("/api/me/onboarding", requireAuth, (req, res) => {
+  const { step, complete } = req.body;
+  if (!Number.isInteger(step) || step < -1 || step > 50 || typeof complete !== "boolean") {
+    return res.status(400).json({ error: "Invalid tutorial state." });
+  }
+  db.prepare("UPDATE users SET onboarding_step = ?, onboarding_complete = ? WHERE id = ?")
+    .run(step, complete ? 1 : 0, req.user.id);
+  res.json({ step, complete });
+});
+
+app.put("/api/me/todo", requireAuth, rateLimit("todo", 60, 60 * 1000), (req, res) => {
+  const raw = req.body.state;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return res.status(400).json({ error: "Invalid task list." });
+  }
+
+  const allowedActions = new Set([
+    "none", "profile", "calendar", "log", "history",
+    "qow", "topics", "buddies", "quests", "external"
+  ]);
+  const safeAction = value => allowedActions.has(value) ? value : "none";
+  const safeUrl = value => {
+    try {
+      const url = new URL(String(value || ""));
+      return url.protocol === "https:" && url.href.length <= 300 ? url.href : "";
+    } catch { return ""; }
+  };
+
+  const firstDone = {};
+  for (const key of ["profile", "calendar", "contest", "community"]) {
+    firstDone[key] = raw.firstDone?.[key] === true;
+  }
+
+  const custom = Array.isArray(raw.custom)
+    ? raw.custom.slice(0, 20)
+      .filter(item => item && typeof item.id === "string" &&
+        /^[a-z0-9_-]{1,40}$/i.test(item.id) &&
+        typeof item.text === "string" && item.text.trim())
+      .map(item => ({
+        id: item.id,
+        text: cleanText(item.text, 100),
+        done: item.done === true,
+        action: safeAction(item.action),
+        url: safeAction(item.action) === "external" ? safeUrl(item.url) : ""
+      }))
+    : [];
+
+  const state = {
+    firstDone,
+    custom,
+    day: /^\d{4}-\d{2}-\d{2}$/.test(raw.day || "") ? raw.day : "",
+    dailyIndex: Number.isInteger(raw.dailyIndex)
+      ? Math.max(0, Math.min(4, raw.dailyIndex)) : 0,
+    dailyText: cleanText(raw.dailyText, 100),
+    dailyDone: raw.dailyDone === true,
+    dailyAction: safeAction(raw.dailyAction),
+    dailyUrl: safeAction(raw.dailyAction) === "external" ? safeUrl(raw.dailyUrl) : ""
+  };
+
+  db.prepare("UPDATE users SET todo_state = ? WHERE id = ?")
+    .run(JSON.stringify(state), req.user.id);
+  res.json({ state });
 });
 
 app.patch("/api/me", requireAuth, (req, res) => {
@@ -495,6 +567,8 @@ app.post("/api/auth/register", rateLimit("register", 30, 60 * 60 * 1000), async 
     const result = db
       .prepare("INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)")
       .run(username, email, passwordHash);
+    db.prepare("UPDATE users SET onboarding_step = -1 WHERE id = ?")
+  .run(result.lastInsertRowid);
     const user = getUser(result.lastInsertRowid);
 
     req.login(user, error => {
