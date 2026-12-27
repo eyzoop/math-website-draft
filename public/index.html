@@ -985,6 +985,7 @@ function renderNavDropdown(label, section, items) {
             <button type="button"
               role="menuitem"
               class="mj-nav-option ${appState.currentTab === id ? "mj-selected" : ""}"
+              data-mj-nav-item="${id}"
               onclick="switchTab('${id}')">
               ${title}
             </button>
@@ -1043,6 +1044,13 @@ function renderNavigation() {
 
 
     function switchTab(e) {
+      const expected = appState.onboardingStage === "guide"
+  && MJ_TOUR_STEPS[appState.onboardingStep]?.clickTab === e;
+
+if (expected) {
+  appState.onboardingStep++;
+  return mjTourShowStep();
+}
       appState.openNavMenu = null;
       appState.currentTab = e;
       appState.error = "";
@@ -1253,91 +1261,54 @@ function renderOnboardingWelcome() {
 }
 
 const MJ_TOUR_STEPS = [
-  {
-    title: "Make Math Journey yours",
-    description: "Tell us your grade, interests, and goals. This helps personalize competitions and your calendar. Fill it out now or come back later.",
-    tab: "dashboard",
-    target: "#mj-tour-profile",
-    form: true
-  },
-  {
-    title: "Explore the competition calendar",
-    description: "Find national contests, local events, and testing dates. You can follow events and check official details.",
-    tab: "dashboard",
-    target: ".mj-dashboard-calendar"
-  },
-  {
-    title: "Meet the Community",
-    description: "Open the Community dropdown to discover Forums, Study Buddies, Peer Support, and Newsletters. We'll tour each one!",
-    tab: "dashboard",
-    menu: "community",
-    target: '[data-mj-nav="community"]'
-  },
-  {
-    title: "Forums & Question of the Week",
-    description: "Read the weekly question, post responses, ask for advice, or reply to other students. Be thoughtful and respectful.",
-    tab: "community",
-    target: "#mj-tour-qow"
-  },
-  {
-    title: "Find Study Buddies",
-    description: "Connect with students who share your math interests. Joining is optional, and safety rules apply.",
-    tab: "buddies",
-    target: ".tab-content"
-  },
-  {
-    title: "Peer Support",
-    description: "A future space to find encouragement when math feels stressful or discouraging. This section is coming soon.",
-    tab: "peer-support",
-    target: ".tab-content"
-  },
-  {
-    title: "Staff-written Newsletters",
-    description: "You'll be able to read math stories, opportunities, and updates written by the Math Journey team. Coming soon!",
-    tab: "newsletters",
-    target: ".tab-content"
-  },
-  {
-    title: "Your Competition tools",
-    description: "Open the Competitions dropdown. This is where you'll find your logs, future user-created mocks, study timers, and progress logs.",
-    tab: "dashboard",
-    menu: "competitions",
-    target: '[data-mj-nav="competitions"]'
-  },
-  {
-    title: "Log a contest",
-    description: "Choose your contest and mark individual problems correct, incorrect, or unanswered. You can also record reflections.",
-    tab: "log",
-    target: ".tab-content"
-  },
-  {
-    title: "View past contest logs",
-    description: "Review previous tests, see your question-by-question breakdowns, and reread your reflections.",
-    tab: "log",
-    history: true,
-    target: ".tab-content"
-  },
-  {
-    title: "More competition features",
-    description: "User Mocks, Study Timers, and Progress Logs will live here as they are developed. For now, Log Contests is ready to use.",
-    tab: "log",
-    menu: "competitions",
-    target: '[data-mj-nav="competitions"]'
-  },
-  {
-    title: "Quests and rewards",
-    description: "Daily quests and streaks will eventually earn Cookie Points. You'll be able to collect badges and unlock items in the shop. Rewards aren't active yet.",
-    tab: "streaks",
-    menu: "quests",
-    target: '[data-mj-nav="quests"]'
-  },
-  {
-    title: "You're ready for your Math Journey!",
-    description: "Set your own pace, try a first goal on your to-do list, and enjoy exploring math with others. Have fun!",
-    tab: "dashboard",
-    target: "#mj-tour-todo"
-  }
+  { title: "Make Math Journey yours", description: "Customize your grade, interests and goals. You can finish the form now or revisit it later.", tab: "dashboard", form: true, target: "#mj-tour-profile" },
+  { title: "Explore the Calendar", description: "Find national and local math events, check dates and follow competitions.", tab: "dashboard", target: ".mj-dashboard-calendar" },
+  { title: "Let's open Forums", description: "Click the highlighted Forums button in Community to see where students share ideas.", tab: "dashboard", menu: "community", target: '[data-mj-nav-item="community"]', clickTab: "community" },
+  { title: "Forums & Question of the Week", description: "Read the weekly question, respond, ask for advice and reply to other students. Be kind and respectful.", tab: "community", target: "#mj-tour-qow" },
+  { title: "Find Study Buddies", description: "Click Study Buddies in Community. You can choose to connect with students who share your interests.", tab: "community", menu: "community", target: '[data-mj-nav-item="buddies"]', clickTab: "buddies" },
+  { title: "Study Buddies", description: "Opt in if you like. Your safety matters, and you don't have to connect with anyone.", tab: "buddies", target: ".tab-content" },
+  { title: "See Peer Support", description: "Click Peer Support. This upcoming space will offer encouragement when competition math feels stressful.", tab: "buddies", menu: "community", target: '[data-mj-nav-item="peer-support"]', clickTab: "peer-support" },
+  { title: "Peer Support", description: "A supportive place is coming soon. You can always explore Math Journey at your own pace.", tab: "peer-support", target: ".tab-content" },
+  { title: "Explore Newsletters", description: "Click Newsletters to see where staff-written math stories and opportunities will appear.", tab: "peer-support", menu: "community", target: '[data-mj-nav-item="newsletters"]', clickTab: "newsletters" },
+  { title: "Staff Newsletters", description: "The Math Journey team will share articles and announcements here. Coming soon!", tab: "newsletters", target: ".tab-content" },
+  { title: "Try Quests", description: "Click Streak / Daily Quests in the highlighted Quests menu.", tab: "newsletters", menu: "quests", target: '[data-mj-nav-item="streaks"]', clickTab: "streaks" },
+  { title: "Quests, badges & the shop", description: "Streaks and daily quests will eventually earn Cookie Points for badges and shop items. Rewards aren't active yet.", tab: "streaks", menu: "quests", target: '[data-mj-nav="quests"]' },
+  { title: "Now open Log Contests", description: "Click Log Contests in the Competitions menu. You can also find future mocks, timers and progress logs here.", tab: "streaks", menu: "competitions", target: '[data-mj-nav-item="log"]', clickTab: "log" },
+  { title: "Log a competition", description: "Choose a contest, mark which problems you answered, and write reflections to track your growth.", tab: "log", target: ".tab-content" },
+  { title: "Find your past logs", description: "Click the highlighted View past logs button. It takes you to saved results and reflections.", tab: "log", target: "#mj-tour-history", clickAction: "history" },
+  { title: "Your contest history", description: "View detailed results and reflections from earlier tests here. The other Competition tools are coming soon.", tab: "log", history: true, target: ".tab-content" },
+  { title: "More Competition tools", description: "The Competitions dropdown will also contain User Mocks, Study Timers and Progress Logs as we develop them.", tab: "log", menu: "competitions", target: '[data-mj-nav="competitions"]' },
+  { title: "Your journey starts here!", description: "Choose a task from your to-do list, explore what interests you and enjoy learning with others. Have fun!", tab: "dashboard", target: "#mj-tour-todo" }
 ];
+
+let mjTourWriteQueue = Promise.resolve();
+
+function mjTourPersist(complete, step) {
+  const accountId = appState.user?.id;
+  if (!accountId) return;
+  appState.user.onboardingComplete = complete;
+  appState.user.onboardingStep = step;
+  mjTourWriteQueue = mjTourWriteQueue.catch(() => {})
+    .then(() => appState.user?.id === accountId
+      ? api("/api/me/onboarding", { complete, step }, "PUT") : null)
+    .catch(error => {
+      appState.error = "Tutorial progress could not be synced: " + error.message;
+      renderApp();
+    });
+}
+
+function mjTourRestore() {
+  const user = appState.user;
+  if (!user || user.onboardingComplete) return;
+  if (user.onboardingStep === -1) {
+    appState.onboardingStage = "welcome";
+  } else if (Number.isInteger(user.onboardingStep) && user.onboardingStep >= 0) {
+    appState.onboardingStage = "guide";
+    appState.onboardingStep = Math.min(user.onboardingStep, MJ_TOUR_STEPS.length - 1);
+    appState.onboardingMinimized = false;
+    mjTourShowStep(false);
+  }
+}
 
 function startOnboarding() {
   appState.onboardingStage = "guide";
@@ -1346,68 +1317,51 @@ function startOnboarding() {
   mjTourShowStep();
 }
 
-function mjTourShowStep() {
+function mjTourShowStep(save = true) {
   const step = MJ_TOUR_STEPS[appState.onboardingStep];
   if (!step) return;
-
   appState.currentTab = step.tab;
   appState.openNavMenu = step.menu || null;
   appState.error = "";
-
-  if (step.tab === "dashboard") {
-    appState.editingProfile = !!step.form;
-  }
-
-  if (step.tab === "community") {
-    appState.communityStep = "default";
-  }
-
-  if (step.tab === "log") {
-    appState.logFlowStep = step.history ? "history" : 0;
-  }
-
+  if (step.tab === "dashboard") appState.editingProfile = !!step.form;
+  if (step.tab === "community") appState.communityStep = "default";
+  if (step.tab === "log") appState.logFlowStep = step.history ? "history" : 0;
   renderApp();
   loadTab(step.tab);
-
   requestAnimationFrame(() => mjTourHighlight(true));
+  if (save) mjTourPersist(false, appState.onboardingStep);
 }
 
 function mjTourHighlight(scroll = false) {
-  if (
-    appState.onboardingStage !== "guide" ||
-    appState.onboardingMinimized
-  ) return;
-
+  if (appState.onboardingStage !== "guide" || appState.onboardingMinimized) return;
   const step = MJ_TOUR_STEPS[appState.onboardingStep];
   const target = document.querySelector(step.target);
-
   if (!target) return;
-
   target.classList.add("mj-tour-highlight");
-
-  if (scroll) {
-    target.scrollIntoView({
-      behavior: "smooth",
-      block: "center"
-    });
-  }
+  if (step.clickTab || step.clickAction) target.classList.add("mj-tour-click-target");
+  if (scroll) target.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 function mjTourMove(direction) {
   const next = appState.onboardingStep + direction;
-
-  if (next >= MJ_TOUR_STEPS.length) {
-    return skipOnboarding();
-  }
-
+  if (next >= MJ_TOUR_STEPS.length) return skipOnboarding();
   appState.onboardingStep = Math.max(0, next);
   mjTourShowStep();
+}
+
+function mjTourOpenHistory() {
+  const step = MJ_TOUR_STEPS[appState.onboardingStep];
+  if (appState.onboardingStage === "guide" && step?.clickAction === "history") {
+    appState.onboardingStep++;
+    return mjTourShowStep();
+  }
+  appState.logFlowStep = "history";
+  renderApp();
 }
 
 function mjTourMinimize() {
   appState.onboardingMinimized = !appState.onboardingMinimized;
   renderApp();
-
   if (!appState.onboardingMinimized) {
     requestAnimationFrame(() => mjTourHighlight(true));
   }
@@ -1416,56 +1370,30 @@ function mjTourMinimize() {
 function renderOnboardingGuide() {
   const index = appState.onboardingStep;
   const step = MJ_TOUR_STEPS[index];
-
   if (!step) return "";
-
   if (appState.onboardingMinimized) {
-    return `
-      <button class="mj-tour-mini" onclick="mjTourMinimize()">
-        ✨ Resume tutorial (${index + 1}/${MJ_TOUR_STEPS.length})
-      </button>
-    `;
+    return `<button class="mj-tour-mini" onclick="mjTourMinimize()">✨ Resume tutorial (${index+1}/${MJ_TOUR_STEPS.length})</button>`;
   }
-
+  const waiting = Boolean(step.clickTab || step.clickAction);
   return `
-    <aside class="mj-tour-panel"
-      role="region"
-      aria-label="Math Journey guided tour">
-
+    <aside class="mj-tour-panel" role="region" aria-label="Math Journey guided tour">
       <div class="mj-tour-heading">
         <span>Step ${index + 1} of ${MJ_TOUR_STEPS.length}</span>
-        <button class="mj-tour-link"
-          onclick="mjTourMinimize()">
-          Minimize −
-        </button>
+        <button class="mj-tour-link" onclick="mjTourMinimize()">Minimize −</button>
       </div>
-
       <h3>${esc(step.title)}</h3>
       <p>${esc(step.description)}</p>
-
+      ${waiting ? '<p class="mj-tour-waiting">👆 Click the highlighted button to continue.</p>' : ""}
       <div class="mj-tour-actions">
-        ${index ? `
-          <button class="btn plain" onclick="mjTourMove(-1)">
-            ← Back
-          </button>
-        ` : ""}
-
-        <button class="btn" onclick="mjTourMove(1)">
-          ${index === MJ_TOUR_STEPS.length - 1
-            ? "Finish tour ✓"
-            : "Next →"}
-        </button>
+        ${index ? '<button class="btn plain" onclick="mjTourMove(-1)">← Back</button>' : ""}
+        ${waiting ? "" : `<button class="btn" onclick="mjTourMove(1)">${index === MJ_TOUR_STEPS.length - 1 ? "Finish tour ✓" : "Next →"}</button>`}
       </div>
-
-      <button class="mj-tour-link" onclick="skipOnboarding()">
-        Skip tutorial
-      </button>
-
-    </aside>
-  `;
+      <button class="mj-tour-link" onclick="skipOnboarding()">Skip tutorial</button>
+    </aside>`;
 }
 
 function skipOnboarding() {
+  mjTourPersist(true, MJ_TOUR_STEPS.length);
   appState.onboardingStage = null;
   appState.onboardingMinimized = false;
   appState.openNavMenu = null;
@@ -1515,6 +1443,7 @@ function skipOnboarding() {
         appState.user = data.user;
         appState.authMode = null;
         mjTodoHydrateFromAccount();
+        if (isLogin) mjTourRestore();
         appState.flash = isLogin
             ? `Welcome back, ${data.user.username}!`
             : "";
@@ -1533,6 +1462,8 @@ loadTab(appState.currentTab);
       run(async () => {
         await api("/api/auth/logout", {});
         appState.user = null;
+        appState.onboardingStage = null;
+        appState.todoEditor = null;
         appState.contestLogs = [];
         appState.aiChatHistory = [];
         appState.buddyCandidates = [];
@@ -2397,8 +2328,11 @@ const CONTEST_TOPICS = {
         <p class="muted"><b>${count} ${count === 1 ? "problem" : "problems"}</b> in this format.</p>
         ${s.custom ? `<p class="muted">Custom tests allow topic and subtopic labels per problem.</p>` : `<p class="muted">${esc(contestRoundNote(s))}</p>`}
         <div class="cl-actions">
-          <button class="btn plain" onclick="appState.logFlowStep='history';renderApp()">View past logs (${appState.contestLogs.length})</button>
-          <button class="btn" onclick="contestStartQuestions()">Next: Mark questions →</button>
+<button class="btn plain"
+  id="mj-tour-history"
+  onclick="mjTourOpenHistory()">
+  View past logs (${appState.contestLogs.length})
+</button>          <button class="btn" onclick="contestStartQuestions()">Next: Mark questions →</button>
         </div></div>`;
     }
     function contestQuestionsStep() {
@@ -3091,6 +3025,7 @@ const CONTEST_TOPICS = {
         appState.config = config;
         appState.user = me.user;
         if (appState.user) mjTodoHydrateFromAccount();
+        if (appState.user) mjTourRestore();
         if (new URLSearchParams(location.search).get("google") === "failed") {
           appState.error = "Google sign-in didn't work. Please try again.";
         }
