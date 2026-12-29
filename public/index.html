@@ -685,6 +685,7 @@
       onboardingStep: 0,
       onboardingMinimized: false,
       todoEditor: null,
+      timerCompletionPrompt: null,
       openNavMenu: null,
       logFlowStep: 0,
       communityStep: 'default',
@@ -923,6 +924,7 @@ function renderCustomThemeCard() {
         ${appState.onboardingStage === "welcome" ? renderOnboardingWelcome() : ""}
         ${appState.onboardingStage === "guide" ? renderOnboardingGuide() : ""}
         ${appState.todoEditor ? renderTodoEditor() : ""}
+        ${appState.timerCompletionPrompt ? renderMjTimerCompletionPrompt() : ""}
       `;
       mjTourHighlight();
       const chat = document.getElementById("aiChatBox");
@@ -1209,7 +1211,15 @@ case "user-mocks":
   return renderV3Placeholder("User Mocks", "Competitions");
 
 case "study-timers":
-  return renderV3Placeholder("Study Timers", "Competitions");
+  return `
+    <iframe id="mjStudyTimerFrame"
+      src="study-timers.html?embedded=1"
+      title="Math Journey Study Timers"
+      loading="eager"
+      allow="autoplay"
+      style="display:block;width:100%;height:1200px;border:0;background:transparent">
+    </iframe>
+  `;
 
 case "progress-logs":
   return renderV3Placeholder("Progress Logs", "Competitions");
@@ -1277,7 +1287,7 @@ const MJ_TOUR_STEPS = [
   { title: "Log a competition", description: "Choose a contest, mark which problems you answered, and write reflections to track your growth.", tab: "log", target: ".tab-content" },
   { title: "Find your past logs", description: "Click the highlighted View past logs button. It takes you to saved results and reflections.", tab: "log", target: "#mj-tour-history", clickAction: "history" },
   { title: "Your contest history", description: "View detailed results and reflections from earlier tests here. The other Competition tools are coming soon.", tab: "log", history: true, target: ".tab-content" },
-  { title: "More Competition tools", description: "The Competitions dropdown will also contain User Mocks, Study Timers and Progress Logs as we develop them.", tab: "log", menu: "competitions", target: '[data-mj-nav="competitions"]' },
+  { title: "More Competition tools", description: "Study Timers is now available! Try Pomodoro, mock exam countdowns, and stopwatch sessions. User Mocks and Progress Logs are coming later.", tab: "log", menu: "competitions", target: '[data-mj-nav="competitions"]' },
   { title: "Your journey starts here!", description: "Choose a task from your to-do list, explore what interests you and enjoy learning with others. Have fun!", tab: "dashboard", target: "#mj-tour-todo" }
 ];
 
@@ -1505,6 +1515,7 @@ const MJ_DAILY_SUGGESTIONS = [
   { text: "Visit the Question of the Week", action: "qow" },
   { text: "Review a topic you want to learn", action: "topics" },
   { text: "Write a reflection about your practice", action: "log" }
+  { text: "Complete a focused study session", action: "study-timers" }
 ];
 
 const MJ_TASK_LINKS = {
@@ -1517,7 +1528,8 @@ const MJ_TASK_LINKS = {
   topics: "Topics to Learn",
   buddies: "Study Buddies",
   quests: "Daily Quests",
-  external: "An external website (HTTPS)"
+"study-timers": "Study Timers",
+external: "An external website (HTTPS)"
 };
 
 let mjTodoWriteQueue = Promise.resolve();
@@ -1650,7 +1662,13 @@ function mjTodoGo(kind, id) {
     return requestAnimationFrame(() => document.getElementById("mj-tour-qow")
       ?.scrollIntoView({ behavior: "smooth", block: "center" }));
   }
-  const routes = { log: "log", topics: "topics", buddies: "buddies", quests: "streaks" };
+  const routes = {
+  log: "log",
+  topics: "topics",
+  buddies: "buddies",
+  quests: "streaks",
+  "study-timers": "study-timers"
+};
   if (routes[action]) switchTab(routes[action]);
 }
 
@@ -1753,6 +1771,124 @@ function mjTodoAnotherSuggestion() {
   mjTodoSave(state);
 }
 
+/* Study Timers -> Math Journey to-do list bridge.
+   The iframe and this page share the same origin; the origin/source checks
+   below prevent unrelated pages from submitting completion events. */
+
+function mjTimerRelatedTasks(mode) {
+  if (!appState.user) return [];
+  const todo = mjTodoRead();
+  const matches = (text, action) => {
+    if (action === "study-timers") return true;
+    if (action !== "none") return false;
+    const value = String(text || "");
+    // Merely running a timer does NOT mean the student submitted a contest log,
+    // reviewed answers, or finished other unrelated actions.
+    if (/\b(log|logged|submit|submitted|review|reviewed|reflect|reflected|grade|graded|post|posted|analy[sz]e)\b/i.test(value)) {
+      return false;
+    }
+    return mode === "mock"
+      ? /\b(mock|practice test|practice exam|timed test|timed practice)\b/i.test(value)
+      : /\b(study|studying|focus|pomodoro|sprint|timed session|study timer)\b/i.test(value);
+  };
+
+  const related = [];
+  if (!todo.dailyDone && matches(todo.dailyText, todo.dailyAction || "none")) {
+    related.push({ kind: "daily", id: "", text: todo.dailyText });
+  }
+  for (const task of todo.custom) {
+    if (!task.done && matches(task.text, task.action || "none")) {
+      related.push({ kind: "custom", id: task.id, text: task.text });
+    }
+  }
+  return related.slice(0, 8);
+}
+
+function mjTimerReceiveMessage(event) {
+  const frame = document.getElementById("mjStudyTimerFrame");
+  if (!frame || event.origin !== location.origin || event.source !== frame.contentWindow) return;
+  const data = event.data;
+  if (!data || typeof data !== "object") return;
+
+  if (data.type === "math-journey-study-timer:height") {
+    const height = Number(data.height);
+    if (Number.isFinite(height)) {
+      frame.style.height = Math.max(650, Math.min(2800, Math.ceil(height) + 12)) + "px";
+    }
+    return;
+  }
+
+  if (data.type === "math-journey-study-timer:finished") {
+    const allowed = ["pomodoro", "mock", "stopwatch", "deep", "sprint"];
+    if (!allowed.includes(data.mode) || !appState.user) return;
+    appState.timerCompletionPrompt = { mode: data.mode };
+    renderApp();
+  }
+}
+
+window.addEventListener("message", mjTimerReceiveMessage);
+
+function mjTimerDismissPrompt() {
+  appState.timerCompletionPrompt = null;
+  renderApp();
+}
+
+function mjTimerConfirmTask(kind, id) {
+  const mode = appState.timerCompletionPrompt?.mode;
+  if (!mode) return;
+  const matches = mjTimerRelatedTasks(mode);
+  if (!matches.some(t => t.kind === kind && t.id === id)) return;
+  appState.timerCompletionPrompt = null;
+  mjTodoToggle(kind, id);  // Uses the existing account-syncing save function.
+}
+
+function mjTimerNewGoal() {
+  appState.timerCompletionPrompt = null;
+  mjTodoAdd();  // Opens the polished custom-task editor already on the site.
+}
+
+function renderMjTimerCompletionPrompt() {
+  const current = appState.timerCompletionPrompt;
+  if (!current) return "";
+  const label = {
+    pomodoro: "Pomodoro session",
+    mock: "mock practice session",
+    stopwatch: "study session",
+    deep: "deep-focus session",
+    sprint: "study sprint"
+  }[current.mode] || "study session";
+  const tasks = mjTimerRelatedTasks(current.mode);
+
+  return `
+    <div class="mj-task-overlay"
+      onclick="if(event.target===this) mjTimerDismissPrompt()">
+      <section class="mj-task-dialog" role="dialog" aria-modal="true"
+        aria-labelledby="mj-timer-task-heading">
+        <div style="font-size:32px">🎉</div>
+        <h2 id="mj-timer-task-heading">Amazing focus!</h2>
+        <p>You completed a ${esc(label)}. Would you like to check off a related task?</p>
+        ${tasks.length ? `
+          <div style="display:grid;gap:9px;margin:15px 0">
+            ${tasks.map(task => `
+              <button class="btn plain" style="width:100%;text-align:left;white-space:normal"
+                onclick="mjTimerConfirmTask('${task.kind}','${task.id}')">
+                ✓ ${esc(task.text)}
+              </button>
+            `).join("")}
+          </div>
+          <p class="muted">Nothing gets marked complete unless you choose a task.</p>
+        ` : `
+          <p class="muted">There isn't an unfinished study-session task on your list right now.</p>
+          <button class="btn" onclick="mjTimerNewGoal()">+ Add a goal for next time</button>
+        `}
+        <div class="mj-task-actions">
+          <button class="btn plain" onclick="mjTimerDismissPrompt()">Not right now</button>
+        </div>
+      </section>
+    </div>
+  `;
+}
+    
 function renderDashboardTodo() {
   const todo = mjTodoRead();
   const firstCompleted = MJ_FIRST_TASKS.filter(([id]) => todo.firstDone[id]).length;
