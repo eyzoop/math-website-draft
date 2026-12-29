@@ -438,7 +438,7 @@ app.put("/api/me/todo", requireAuth, rateLimit("todo", 60, 60 * 1000), (req, res
 
   const allowedActions = new Set([
     "none", "profile", "calendar", "log", "history",
-    "qow", "topics", "buddies", "quests", "external"
+    "qow", "topics", "buddies", "quests", "study-timers", "external"
   ]);
   const safeAction = value => allowedActions.has(value) ? value : "none";
   const safeUrl = value => {
@@ -472,7 +472,7 @@ app.put("/api/me/todo", requireAuth, rateLimit("todo", 60, 60 * 1000), (req, res
     custom,
     day: /^\d{4}-\d{2}-\d{2}$/.test(raw.day || "") ? raw.day : "",
     dailyIndex: Number.isInteger(raw.dailyIndex)
-      ? Math.max(0, Math.min(4, raw.dailyIndex)) : 0,
+      ? Math.max(0, Math.min(5, raw.dailyIndex)) : 0,
     dailyText: cleanText(raw.dailyText, 100),
     dailyDone: raw.dailyDone === true,
     dailyAction: safeAction(raw.dailyAction),
