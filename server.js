@@ -505,10 +505,54 @@ app.patch("/api/me", requireAuth, (req, res) => {
  * The short "customize your journey" form on the dashboard.
  */
 app.put("/api/me/profile", requireAuth, (req, res) => {
-  const grade = String(req.body.grade || "");
-  if (!GRADE_IDS.includes(grade)) {
-    return res.status(400).json({ error: "Please choose your grade." });
+  const graduationYear = String(req.body.graduationYear || "").trim();
+
+const validYears = Array.from(
+  { length: 8 },
+  (_, i) => String(2027 + i)
+);
+
+const validChoices = [
+  ...validYears,
+  "other",
+  "rather_not_say"
+];
+
+let grade;
+
+if (graduationYear) {
+  if (!validChoices.includes(graduationYear)) {
+    return res.status(400).json({
+      error: "Choose a valid graduation year."
+    });
   }
+
+  if (validYears.includes(graduationYear)) {
+    const now = new Date();
+
+    const schoolYearEnd =
+      now.getFullYear() + (now.getMonth() >= 7 ? 1 : 0);
+
+    const schoolGrade =
+      12 - (Number(graduationYear) - schoolYearEnd);
+
+    grade = schoolGrade <= 5 ? "elementary"
+      : schoolGrade <= 8 ? "middle"
+      : schoolGrade <= 12 ? "high"
+      : "adult";
+  } else {
+    grade = "unspecified";
+  }
+} else {
+  // Keeps older versions of the profile form compatible.
+  grade = String(req.body.grade || "");
+
+  if (!GRADE_IDS.includes(grade)) {
+    return res.status(400).json({
+      error: "Please choose a graduation year."
+    });
+  }
+}
 
   const hobbies = [
     ...new Set(
@@ -520,6 +564,7 @@ app.put("/api/me/profile", requireAuth, (req, res) => {
 
   const profile = {
     grade,
+    ...(graduationYear ? { graduationYear } : {}),
     country: cleanText(req.body.country, 40),
     region: cleanText(req.body.region, 40),
     competitions: pickIds(req.body.competitions, COMPETITION_IDS),
@@ -1079,7 +1124,7 @@ function buddyCard(user, me) {
  */
 function eligibleBuddies(meUser) {
   const me = parseProfile(meUser);
-  if (!me || !meUser.buddy_opt_in) return [];
+  if (!me || !meUser.buddy_opt_in || !GRADE_IDS.includes(me.grade)) return [];
   return db
     .prepare(`
       SELECT * FROM users u
