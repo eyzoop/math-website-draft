@@ -1788,10 +1788,7 @@ function mjTimerRelatedTasks(mode) {
       : /\b(study|studying|focus|pomodoro|sprint|timed session|study timer)\b/i.test(value);
   };
 
-  const related = [];
-  if (!todo.dailyDone && matches(todo.dailyText, todo.dailyAction || "none")) {
-    related.push({ kind: "daily", id: "", text: todo.dailyText });
-  }
+   const related = [];
   for (const task of todo.custom) {
     if (!task.done && matches(task.text, task.action || "none")) {
       related.push({ kind: "custom", id: task.id, text: task.text });
@@ -1884,41 +1881,62 @@ function renderMjTimerCompletionPrompt() {
     </div>
   `;
 }
-    
+
 function renderDashboardTodo() {
   const todo = mjTodoRead();
-  const firstCompleted = MJ_FIRST_TASKS.filter(([id]) => todo.firstDone[id]).length;
+
   return `
     <h3>✅ My To-Do List</h3>
-    <p class="muted">Small steps count! Check off your goals at your own pace.</p>
-    <h4>Today's suggestion</h4>
-    <div class="mj-todo-row">
-      <input type="checkbox" aria-label="Complete today's task" ${todo.dailyDone ? "checked" : ""} onchange="mjTodoToggle('daily')">
-      <span class="mj-todo-text ${todo.dailyDone ? "mj-todo-done" : ""}">${esc(todo.dailyText)}</span>
-      ${todo.dailyAction !== "none" ? '<button class="btn small mj-todo-go" onclick="mjTodoGo(\'daily\')">Go →</button>' : ""}
-      <button class="btn small plain" onclick="mjTodoEdit('daily')">Edit</button>
-    </div>
-    <button class="btn small plain" onclick="mjTodoAnotherSuggestion()">↻ Another suggestion</button>
-    <h4>Getting started (${firstCompleted}/${MJ_FIRST_TASKS.length})</h4>
-    ${MJ_FIRST_TASKS.map(([id, label]) => `
-      <div class="mj-todo-row">
-        <input type="checkbox" aria-label="${esc(label)}" ${todo.firstDone[id] ? "checked" : ""} onchange="mjTodoToggle('first','${id}')">
-        <span class="mj-todo-text ${todo.firstDone[id] ? "mj-todo-done" : ""}">${esc(label)}</span>
-        <button class="btn small mj-todo-go" onclick="mjTodoGo('first','${id}')">Go →</button>
-      </div>`).join("")}
+    <p class="muted">
+      Set your own goals and check them off as you go.
+    </p>
+
     <h4>My tasks</h4>
-    ${todo.custom.map(task => `
+
+    ${todo.custom.length ? todo.custom.map(task => `
       <div class="mj-todo-row">
-        <input type="checkbox" aria-label="${esc(task.text)}" ${task.done ? "checked" : ""} onchange="mjTodoToggle('custom','${task.id}')">
-        <span class="mj-todo-text ${task.done ? "mj-todo-done" : ""}">${esc(task.text)}</span>
-        ${task.action !== "none" ? `<button class="btn small mj-todo-go" onclick="mjTodoGo('custom','${task.id}')">Go →</button>` : ""}
-        <button class="btn small plain" onclick="mjTodoEdit('custom','${task.id}')">Edit</button>
-        <button class="btn small plain" onclick="mjTodoDelete('${task.id}')">×</button>
-      </div>`).join("")}
-    <button class="btn small" onclick="mjTodoAdd()">+ Add my own task</button>
-    <p class="muted" style="margin-top:10px">Your tasks sync to your account when the server is available.</p>
+
+        <input type="checkbox"
+          aria-label="${esc(task.text)}"
+          ${task.done ? "checked" : ""}
+          onchange="mjTodoToggle('custom','${task.id}')">
+
+        <span class="mj-todo-text ${task.done ? "mj-todo-done" : ""}">
+          ${esc(task.text)}
+        </span>
+
+        ${task.action !== "none" ? `
+          <button class="btn small mj-todo-go"
+            onclick="mjTodoGo('custom','${task.id}')">
+            Go →
+          </button>
+        ` : ""}
+
+        <button class="btn small plain"
+          onclick="mjTodoEdit('custom','${task.id}')">
+          Edit
+        </button>
+
+        <button class="btn small plain"
+          onclick="mjTodoDelete('${task.id}')">
+          ×
+        </button>
+
+      </div>
+    `).join("") : `
+      <p class="muted">No tasks yet. Add one to get started!</p>
+    `}
+
+    <button class="btn small" onclick="mjTodoAdd()">
+      + Add my own task
+    </button>
+
+    <p class="muted" style="margin-top:10px">
+      Your tasks sync to your account when the server is available.
+    </p>
   `;
 }
+    
     function renderDashboard() {
       if (!appState.user) {
         return `
