@@ -42,14 +42,28 @@
       .filter(item=>!mjCalendar.onlySaved||mjCalendar.followed.has(item.id));
   }
   function hasDay(item,date){
-    if(!item.start)return false;
-    if(item.dateKind==='alternatives') return date===item.start||date===item.end;
-    return date>=item.start && date<=(item.end||item.start);
+  if(!item.start)return false;
+
+  if(item.dateKind==='alternatives'||item.dateKind==='window'){
+    return date===item.start||date===item.end;
   }
+
+  return date>=item.start && date<=(item.end||item.start);
+}
   function monthEvents(items,y,m){
-    const s=iso(new Date(y,m,1)),t=iso(new Date(y,m+1,0));
-    return items.filter(x=>x.start && x.start<=t && (x.end||x.start)>=s);
-  }
+  const s=iso(new Date(y,m,1)),t=iso(new Date(y,m+1,0));
+
+  return items.filter(x=>{
+    if(!x.start) return false;
+
+    if(x.dateKind==='window'){
+      return (x.start>=s && x.start<=t) ||
+        (x.end && x.end>=s && x.end<=t);
+    }
+
+    return x.start<=t && (x.end||x.start)>=s;
+  });
+}
   function importantChanges(next){
     syncOwner();
     const previous=get(key('date-snapshot'),null);
@@ -103,8 +117,8 @@
     for(let p=0;p<first;p++)cells+='<div class="mj-day mj-other" aria-hidden="true"></div>';
     for(let n=1;n<=days;n++){
       const date=iso(new Date(y,m,n)),all=events.filter(ev=>hasDay(ev,date));
-      // Simple markers replace the multi-day colored bands. An event still
-      // appears on every date within its window, and details show its full range.
+      // Administration windows have markers only on their start and end dates.
+      // Multi-day events can still appear on every date of the event.
       const markers=all.slice(0,2).map(ev=>{
         const kind=ev.dateKind==='window'?'Testing window':
           ev.dateKind==='alternatives'?'Alternative test date':
@@ -161,7 +175,7 @@
         <div class="mj-panel">
           <div class="mj-monthbar"><button class="btn plain" onclick="mjCalendarShift(-1)" aria-label="Previous month">‹</button><h3>${e(mjCalendar.month.toLocaleDateString(undefined,{month:'long',year:'numeric'}))}</h3><button class="btn plain" onclick="mjCalendarShift(1)" aria-label="Next month">›</button></div>
           ${monthHTML(events)}
-          <p class="mj-small mj-date-help">● A dot means a competition is listed for that day. Testing windows appear on each applicable date, with the full start/end dates shown in the event details. Click a day to see its events.</p>
+          <p class="mj-small mj-date-help">● A dot means a competition is listed for that day. Administration windows are marked only on their start and end dates. Event details show the full date range. Click a day to see its events.</p>
         </div>
       </div><div>
         <div class="mj-panel"><div class="mj-sectionhead"><h3>${mjCalendar.day?niceDate(mjCalendar.day):'Events this month'}</h3>${mjCalendar.day?'<button class="btn plain" onclick="mjCalendarDay(null)">All days</button>':''}</div>
