@@ -1024,8 +1024,7 @@ function renderNavigation() {
       ${renderNavDropdown("Competitions", "competitions", [
         ["log", "Log Contests"],
         ["user-mocks", "User Mocks"],
-        ["study-timers", "Study Timers"],
-        ["progress-logs", "Progress Logs"]
+        ["study-timers", "Study Timers"]
       ])}
 
       <button type="button"
@@ -1221,9 +1220,6 @@ case "study-timers":
     </iframe>
   `;
 
-case "progress-logs":
-  return renderV3Placeholder("Progress Logs", "Competitions");
-
         case "about": return renderAboutUs();
         case "settings": return renderSettings();
         default: return renderDashboard();
@@ -1287,7 +1283,7 @@ const MJ_TOUR_STEPS = [
   { title: "Log a competition", description: "Choose a contest, mark which problems you answered, and write reflections to track your growth.", tab: "log", target: ".tab-content" },
   { title: "Find your past logs", description: "Click the highlighted View past logs button. It takes you to saved results and reflections.", tab: "log", target: "#mj-tour-history", clickAction: "history" },
   { title: "Your contest history", description: "View detailed results and reflections from earlier tests here. The other Competition tools are coming soon.", tab: "log", history: true, target: ".tab-content" },
-  { title: "More Competition tools", description: "Study Timers is now available! Try Pomodoro, mock exam countdowns, and stopwatch sessions. User Mocks and Progress Logs are coming later.", tab: "log", menu: "competitions", target: '[data-mj-nav="competitions"]' },
+  { title: "More Competition tools", description: "Study Timers is now available! Try Pomodoro, mock exam countdowns, and stopwatch sessions. User Mocks are coming later.", tab: "log", menu: "competitions", target: '[data-mj-nav="competitions"]' },
   { title: "Your journey starts here!", description: "Choose a task from your to-do list, explore what interests you and enjoy learning with others. Have fun!", tab: "dashboard", target: "#mj-tour-todo" }
 ];
 
