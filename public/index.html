@@ -1267,7 +1267,7 @@ function renderOnboardingWelcome() {
 }
 
 const MJ_TOUR_STEPS = [
-  { title: "Make Math Journey yours", description: "Customize your grade, interests and goals. You can finish the form now or revisit it later.", tab: "dashboard", form: true, target: "#mj-tour-profile" },
+  { title: "Make Math Journey yours", description: "Customize your graduation year, interests and goals. You can finish the form now or revisit it later.", tab: "dashboard", form: true, target: "#mj-tour-profile" },
   { title: "Explore the Calendar", description: "Find national and local math events, check dates and follow competitions.", tab: "dashboard", target: ".mj-dashboard-calendar" },
   { title: "Let's open Forums", description: "Click the highlighted Forums button in Community to see where students share ideas.", tab: "dashboard", menu: "community", target: '[data-mj-nav-item="community"]', clickTab: "community" },
   { title: "Forums & Question of the Week", description: "Read the weekly question, respond, ask for advice and reply to other students. Be kind and respectful.", tab: "community", target: "#mj-tour-qow" },
@@ -2038,11 +2038,31 @@ function renderDashboardTodo() {
       <h3>Customize your journey</h3>
           <p class="muted">Answer a few quick questions so we can suggest competitions, topics and study buddies for you.</p>
 
-          <label><b>1. What grade are you in?</b></label>
-          <select id="f_grade">
-            <option value="">Choose one...</option>
-            ${CATALOG.grades.map(g => `<option value="${g.id}" ${p.grade === g.id ? "selected" : ""}>${esc(g.label)}</option>`).join("")}
-          </select>
+          <label><b>1. What is your graduation year?</b></label>
+
+<select id="f_graduation_year">
+  <option value="">Choose one...</option>
+
+  ${Array.from(
+    { length: 8 },
+    (_, i) => String(2027 + i)
+  ).map(year => `
+    <option value="${year}"
+      ${p.graduationYear === year ? "selected" : ""}>
+      Class of ${year}
+    </option>
+  `).join("")}
+
+  <option value="other"
+    ${p.graduationYear === "other" ? "selected" : ""}>
+    Other
+  </option>
+
+  <option value="rather_not_say"
+    ${p.graduationYear === "rather_not_say" ? "selected" : ""}>
+    Rather not say
+  </option>
+</select>
 
           <label><b>2. Where are you?</b> <span class="muted">(country and state/province only, never your city or address)</span></label>
           <div class="grid-2" style="gap: 10px;">
@@ -2073,7 +2093,7 @@ function renderDashboardTodo() {
     function saveProfile() {
       const checked = name => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value);
       const body = {
-        grade: document.getElementById("f_grade").value,
+        graduationYear: document.getElementById("f_graduation_year").value,
         country: document.getElementById("f_country").value,
         region: document.getElementById("f_region").value,
         competitions: checked("f_comp"),
