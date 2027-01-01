@@ -1,0 +1,26 @@
+@font-face {
+  font-family: "Site Editorial";
+  src: local("PP Editorial Old Regular"), local("PPEditorialOld-Regular"),
+       url("./fonts/editorial-old-regular.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Site Montreal";
+  src: local("PP Neue Montreal Book"), local("PPNeueMontreal-Book"),
+       url("./fonts/neue-montreal-book.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --site-heading-font: "Site Editorial", Georgia, serif;
+  --site-body-font: "Site Montreal", "Helvetica Neue", Arial, sans-serif;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--site-heading-font);
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
