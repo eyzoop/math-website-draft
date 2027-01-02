@@ -700,6 +700,14 @@
 }
 .mj-tour-highlight { outline-offset: 4px; }
 .mj-tour-waiting { font-size: 12px; font-weight: 700; margin-top: 10px; }
+    .journey-stats { color:var(--accent-deep); }
+    .badge-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr)); gap:12px; }
+    .badge-item { border:1px solid var(--line); border-radius:16px; padding:16px; text-align:center; }
+    .badge-item h3 { margin:10px 0 4px; }
+    .badge-item p,.badge-item strong { font-size:13px; }
+    .badge-circle { width:66px; height:66px; border-radius:50%; margin:auto; display:grid; place-items:center;
+      border:2px dashed var(--line); color:var(--muted); font:500 24px var(--site-heading-font); }
+    .badge-circle.earned { background:var(--accent-soft); color:var(--accent-deep); border:2px solid var(--accent); }
   </style>
 <link rel="stylesheet" href="typography.css">
 </head>
@@ -1153,6 +1161,15 @@ if (expected) {
      */
     function loadTab(tab) {
       if (!appState.serverOnline) return;
+      if ((tab === "streaks" || tab === "badges") && appState.user) {
+        const id=appState.user.id;
+        api("/api/me/journey").then(j=>{
+          if (appState.user?.id !== id) return;
+          const changed = JSON.stringify(appState.user.journey) !== JSON.stringify(j);
+          appState.user.journey=j;
+          if (changed && appState.currentTab===tab) renderApp();
+        }).catch(error=>{appState.error=error.message;renderApp();});
+      }
       if (tab === "community") return run(loadCommunity);
       if (tab === "buddies" && appState.user?.buddyOptIn) return run(loadBuddies);
       if (tab === "settings" && appState.user?.isAdmin) return run(loadAdmin);
@@ -1173,6 +1190,42 @@ function renderV3Placeholder(title, section) {
     </section>
   `;
 }
+
+    function renderJourney(tab) {
+      const heading = pageHeading("Quests", tab === "badges" ? "Badge Collection" : "Daily quests");
+      if (!appState.user) return heading + `<section class="card"><p>Log in to earn badges and coins.</p><button class="btn" onclick="requireLogin()">Log in</button></section>`;
+      const j = appState.user.journey;
+      if (!j) return heading + '<section class="card">Loading your progress…</section>';
+      const stats = `<p class="journey-stats"><strong>🪙 ${j.balance} coins</strong> · ${j.current}-day streak · Best streak: ${j.best} days</p>`;
+      if (tab === "streaks") return heading + stats + `
+        <section class="card"><h2>Today’s quest</h2><p>${esc(j.prompt)}</p>
+        ${j.response ? `<p><b>Completed · 10 coins earned</b></p><p>${esc(j.response)}</p>` :
+          `<form onsubmit="submitDailyQuest(event)"><label>Your private response<textarea id="quest-answer" required maxlength="500" rows="3"></textarea></label>
+          <button class="btn">Complete quest · 10 coins</button></form>`}
+        <p class="muted">A new quest opens at midnight UTC. Complete a quest or a new dashboard task to count the day toward your streak. Each task earns 5 coins.</p>
+        <button class="btn plain" onclick="switchTab('badges')">See my badges</button></section>`;
+      const groups = { tasks: ["Completed tasks","tasks"], quests: ["Daily quest responses","responses"], streak: ["Study streaks","consecutive days"] };
+      return heading + stats + Object.entries(groups).map(([group,[title,unit]])=>`
+        <section class="card"><h2>${title}</h2><div class="badge-grid">
+        ${j.badges.filter(b=>b.group===group).map(b=>{
+          const earned = b.count >= b.target;
+          return `<article class="badge-item"><div class="badge-circle ${earned ? "earned" : ""}" aria-hidden="true">${b.target}</div>
+            <h3>${esc(b.name)}</h3><p>${Math.min(b.count,b.target)} / ${b.target} ${unit}</p><strong>${earned ? "Earned" : "Locked"}</strong></article>`;
+        }).join("")}</div></section>`).join("");
+    }
+
+    async function submitDailyQuest(event) {
+      event.preventDefault();
+      const user = appState.user;
+      const answer = document.getElementById("quest-answer").value.trim();
+      if (!answer) return;
+      const button = event.target.querySelector("button");
+      button.disabled = true;
+      try {
+        const j = await api("/api/me/daily-quest",{day:user.journey.today,answer});
+        if (appState.user?.id === user.id) { appState.user.journey=j; renderApp(); }
+      } catch(error) { button.disabled=false; alert(error.message); }
+    }
 
     function renderCurrentTab() {
       switch (appState.currentTab) {
@@ -1272,9 +1325,11 @@ case "newsletters":
 
 case "streaks":
   return renderV3Placeholder("Streak / Daily Quests", "Quests");
+  return renderJourney("streaks");
 
 case "badges":
   return renderV3Placeholder("Badge Collection", "Quests");
+  return renderJourney("badges");
 
 case "shop":
   return renderV3Placeholder("Shop", "Quests");
@@ -1350,6 +1405,7 @@ const MJ_TOUR_STEPS = [
   { title: "Try Quests", description: "Click Streak / Daily Quests in the highlighted Quests menu.", tab: "newsletters", menu: "quests", target: '[data-mj-nav-item="streaks"]', clickTab: "streaks" },
   { title: "Quests, badges & the shop", description: "Streaks and daily quests will eventually earn Cookie Points for badges and shop items. Rewards aren't active yet.", tab: "streaks", menu: "quests", target: '[data-mj-nav="quests"]' },
   { title: "Now open Log Contests", description: "Click Log Contests in the Competitions menu. You can also find Study Timers here.", tab: "streaks", menu: "competitions", target: '[data-mj-nav-item="log"]', clickTab: "log" },
+  { title: "Quests, badges & the shop", description: "Complete tasks and daily quests to earn coins, build a streak, and unlock badges.", tab: "streaks", menu: "quests", target: '[data-mj-nav="quests"]' },
   { title: "Now open Log Contests", description: "Click Log Contests in the Competitions menu.", tab: "streaks", menu: "competitions", target: '[data-mj-nav-item="log"]', clickTab: "log" },
   { title: "Log a competition", description: "Choose a contest, mark which problems you answered, and write reflections to track your growth.", tab: "log", target: ".tab-content" },
   { title: "Find your past logs", description: "Click the highlighted View past logs button. It takes you to saved results and reflections.", tab: "log", target: "#mj-tour-history", clickAction: "history" },
@@ -1672,6 +1728,11 @@ function mjTodoSave(state) {
       ? api("/api/me/todo", { state: snapshot }, "PUT") : null)
     .then(reply => {
       if (reply && appState.user?.id === accountId) appState.user.todoState = reply.state;
+      if (reply && appState.user?.id === accountId) {
+        appState.user.todoState = reply.state;
+        appState.user.journey = reply.journey;
+        if (["badges","streaks"].includes(appState.currentTab)) renderApp();
+      }
     })
     .catch(error => {
       appState.error = "Your tasks are saved in this browser, but account syncing failed: " + error.message;
