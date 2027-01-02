@@ -334,10 +334,71 @@ function parseProfile(user) {
 
 const isAdmin = user => ADMIN_USERNAMES.includes(user.username.toLowerCase());
 
+// Each earning has a permanent, account-scoped key. The wallet can also record
+// debits later, when the shop has a catalog and server-validated prices.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS journey_rewards (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL, item TEXT NOT NULL, day TEXT, coins INTEGER NOT NULL,
+    response TEXT, PRIMARY KEY(user_id, kind, item)
+  );
+  CREATE INDEX IF NOT EXISTS journey_reward_days ON journey_rewards(user_id, day);
+`);
+const credit = db.prepare("INSERT OR IGNORE INTO journey_rewards(user_id,kind,item,day,coins,response) VALUES(?,?,?,?,?,?)");
+const milestones = [
+  ["tasks", 1, "First Step"], ["tasks", 10, "Problem Solver"], ["tasks", 50, "Task Explorer"],
+  ["quests", 1, "First Reflection"], ["quests", 7, "Curious Mind"], ["quests", 30, "Quest Scholar"],
+  ["streak", 3, "Little Spark"], ["streak", 7, "Steady Orbit"], ["streak", 30, "North Star"]
+];
+const dailyPrompts = [
+  "What helped you solve a tricky problem today?",
+  "Describe a pattern you noticed while practicing.",
+  "What would you try first if you solved your last problem again?",
+  "Explain one math idea in your own words.",
+  "Which mistake taught you something useful?",
+  "What question would you ask a study buddy today?",
+  "What small step moved you closer to your math goal?"
+];
+const dayNumber = day => Date.parse(day + "T00:00:00Z") / 86400000;
+const rewardDay = () => new Date().toISOString().slice(0, 10);
+
+function journeyProgress(userId, today = rewardDay()) {
+  const totals = db.prepare(`SELECT COALESCE(SUM(coins),0) AS balance,
+    COUNT(CASE WHEN kind='task' THEN 1 END) AS tasks,
+    COUNT(CASE WHEN kind='quest' THEN 1 END) AS quests
+    FROM journey_rewards WHERE user_id=?`).get(userId);
+  const days = db.prepare("SELECT DISTINCT day FROM journey_rewards WHERE user_id=? AND day IS NOT NULL AND kind IN ('task','quest') ORDER BY day").all(userId);
+  let last = -Infinity, current = 0, best = 0;
+  for (const { day } of days) {
+    const n = dayNumber(day);
+    current = n === last + 1 ? current + 1 : 1;
+    best = Math.max(best, current);
+    last = n;
+  }
+  const counts = { tasks: totals.tasks, quests: totals.quests, streak: best };
+  const response = db.prepare("SELECT response FROM journey_rewards WHERE user_id=? AND kind='quest' AND item=?").get(userId,today);
+  return { ...totals, today, current: dayNumber(today)-last <= 1 ? current : 0, best,
+    prompt: dailyPrompts[dayNumber(today) % dailyPrompts.length], response: response?.response || "",
+    badges: milestones.map(([group,target,name])=>({group,target,name,count:counts[group]})) };
+}
+
+// Older task lists preserve completed tasks but have no reliable completion dates.
+const backfillTasks = db.transaction(() => {
+  for (const user of db.prepare("SELECT id,todo_state FROM users WHERE todo_state IS NOT NULL").all()) {
+    let tasks;
+    try { tasks = JSON.parse(user.todo_state)?.custom; } catch { continue; }
+    if (Array.isArray(tasks)) for (const task of tasks) {
+      if (task?.done === true && typeof task.id === "string") credit.run(user.id,"task",task.id,null,5,null);
+    }
+  }
+});
+backfillTasks();
+
 function publicUser(user) {
   return {
     id: user.id,
     username: user.username,
+    journey: journeyProgress(user.id),
     email: user.email || user.google_email || "",
     avatar_url: user.avatar_url || null,
     myCompetitions: db.prepare("SELECT competition, deadline FROM my_competitions WHERE user_id=? ORDER BY competition").all(user.id),
@@ -457,6 +518,16 @@ app.put("/api/me/onboarding", requireAuth, (req, res) => {
   res.json({ step, complete });
 });
 
+app.get("/api/me/journey", requireAuth, (req,res) => res.json(journeyProgress(req.user.id)));
+app.post("/api/me/daily-quest", requireAuth, (req,res) => {
+  const today = rewardDay();
+  if (req.body.day !== today) return res.status(409).json({error:"A new daily quest is ready. Reopen Daily Quests."});
+  const answer = typeof req.body.answer === "string" ? req.body.answer.trim() : "";
+  if (!answer || answer.length > 500) return res.status(400).json({error:"Write a response of 1 to 500 characters."});
+  credit.run(req.user.id,"quest",today,today,10,answer);
+  res.json(journeyProgress(req.user.id,today));
+});
+
 app.put("/api/me/todo", requireAuth, rateLimit("todo", 60, 60 * 1000), (req, res) => {
   const raw = req.body.state;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -509,6 +580,14 @@ app.put("/api/me/todo", requireAuth, rateLimit("todo", 60, 60 * 1000), (req, res
   db.prepare("UPDATE users SET todo_state = ? WHERE id = ?")
     .run(JSON.stringify(state), req.user.id);
   res.json({ state });
+  db.transaction(() => {
+    db.prepare("UPDATE users SET todo_state = ? WHERE id = ?").run(JSON.stringify(state),req.user.id);
+    const today = rewardDay();
+    for (const task of state.custom) {
+      if (task.done) credit.run(req.user.id,"task",task.id,today,5,null);
+    }
+  })();
+  res.json({ state, journey: journeyProgress(req.user.id) });
 });
 
 app.patch("/api/me", requireAuth, (req, res) => {
