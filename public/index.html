@@ -268,12 +268,19 @@
       border-radius: 50%;
       background: radial-gradient(circle at 30% 22%, #fff, #f5e6ff 23%, #ccbef6 61%, #a798eb 90%);
       box-shadow: inset -9px -10px 21px #9d96e133, 0 16px 42px #8382c647;
+      background: radial-gradient(circle at 30% 22%, white,
+        color-mix(in srgb, var(--accent) 14%, white) 23%,
+        color-mix(in srgb, var(--accent) 48%, white) 61%,
+        color-mix(in srgb, var(--accent) 75%, white) 90%);
+      box-shadow: inset -9px -10px 21px color-mix(in srgb, var(--accent) 20%, transparent),
+        0 16px 42px color-mix(in srgb, var(--accent) 28%, transparent);
     }
     .planet::before, .planet::after {
       content: "";
       position: absolute;
       inset: 29% -47%;
       border: 2px solid #fffc;
+      border: 2px solid color-mix(in srgb, var(--accent) 15%, white);
       border-radius: 50%;
       transform: rotate(-19deg);
       clip-path: polygon(0 0, 25% 0, 25% 50%, 75% 50%, 75% 0, 100% 0, 100% 100%, 0 100%);
@@ -2096,8 +2103,8 @@ function renderDashboardTodo() {
 
           <label><b>2. Where are you?</b> <span class="muted">(country and state/province only, never your city or address)</span></label>
           <div class="grid-2" style="gap: 10px;">
-            <input type="text" id="f_country" placeholder="Country, e.g. USA" value="${esc(p.country)}" maxlength="40">
-            <input type="text" id="f_region" placeholder="State or province, e.g. California" value="${esc(p.region)}" maxlength="40">
+            <input type="text" id="f_country" aria-label="Country" placeholder="Country" value="${esc(p.country)}" maxlength="40">
+            <input type="text" id="f_region" aria-label="State or province" placeholder="State or province" value="${esc(p.region)}" maxlength="40">
           </div>
 
           <label><b>3. Which competitions are you doing or interested in?</b></label>
@@ -2111,8 +2118,8 @@ function renderDashboardTodo() {
             ${CATALOG.goals.map(g => `<option value="${g.id}" ${p.goal === g.id ? "selected" : ""}>${esc(g.label)}</option>`).join("")}
           </select>
 
-          <label><b>6. What do you like to do outside of math?</b> <span class="muted">(separate with commas)</span></label>
-          <input type="text" id="f_hobbies" placeholder="e.g. piano, soccer, drawing" value="${esc(p.hobbies.join(", "))}">
+          <label for="f_hobbies"><b>6. What do you like to do outside of math?</b> <span class="muted">(separate with commas)</span></label>
+          <input type="text" id="f_hobbies" value="${esc(p.hobbies.join(", "))}">
 
           <button class="btn" onclick="saveProfile()">Save my answers</button>
           ${appState.user.profile ? `<button class="btn plain" style="margin-left: 8px;" onclick="appState.editingProfile=false; renderApp();">Cancel</button>` : ""}
