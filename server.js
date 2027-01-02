@@ -212,6 +212,7 @@ app.use(
   session({
     store: new SQLiteStore({ db: "sessions.db", dir: DATA_DIR }),
     secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex"),
+    rolling: true, // Renew the 30-day expiry whenever the browser uses its session.
     resave: false,
     saveUninitialized: false,
     cookie: {
