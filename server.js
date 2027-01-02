@@ -73,6 +73,13 @@ db.exec(`
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 
+  CREATE TABLE IF NOT EXISTS my_competitions (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    competition TEXT NOT NULL,
+    deadline TEXT,
+    PRIMARY KEY (user_id, competition)
+  );
+
   CREATE TABLE IF NOT EXISTS contest_logs (
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL,
@@ -333,6 +340,7 @@ function publicUser(user) {
     username: user.username,
     email: user.email || user.google_email || "",
     avatar_url: user.avatar_url || null,
+    myCompetitions: db.prepare("SELECT competition, deadline FROM my_competitions WHERE user_id=? ORDER BY competition").all(user.id),
     googleLinked: Boolean(user.google_id),
     isAdmin: isAdmin(user),
     profile: parseProfile(user),
@@ -421,6 +429,24 @@ app.get("/api/config", (req, res) => {
 app.get("/api/me", (req, res) => {
   res.json({ user: req.user ? publicUser(req.user) : null });
 });
+const calendarCatalog = JSON.parse(fs.readFileSync(path.join(__dirname, "public", "calendar-events.json"), "utf8"));
+const competitionNames = new Set(calendarCatalog.events.map(event => event.competition));
+app.put("/api/me/competitions", requireAuth, (req, res) => {
+  const { competition, deadline, remove } = req.body;
+  if (!competitionNames.has(competition)) return res.status(400).json({ error: "Unknown competition." });
+  if (deadline && (typeof deadline !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(deadline) ||
+      !Number.isFinite(Date.parse(deadline)) || new Date(deadline).toISOString().slice(0,10) !== deadline)) {
+    return res.status(400).json({ error: "Enter a valid registration deadline." });
+  }
+  if (remove === true) {
+    db.prepare("DELETE FROM my_competitions WHERE user_id=? AND competition=?").run(req.user.id, competition);
+  } else {
+    db.prepare("INSERT INTO my_competitions (user_id,competition,deadline) VALUES (?,?,?) ON CONFLICT(user_id,competition) DO UPDATE SET deadline=excluded.deadline")
+      .run(req.user.id, competition, deadline || null);
+  }
+  res.json({ myCompetitions: publicUser(req.user).myCompetitions });
+});
+
 app.put("/api/me/onboarding", requireAuth, (req, res) => {
   const { step, complete } = req.body;
   if (!Number.isInteger(step) || step < -1 || step > 50 || typeof complete !== "boolean") {
