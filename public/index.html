@@ -928,7 +928,6 @@ function renderCustomThemeCard() {
       badges: "Badge Collection",
       shop: "Shop",
       log: "Log Contests",
-      "user-mocks": "User Mocks",
       "study-timers": "Study Timers",
       about: "About Us",
       settings: "Settings"
@@ -1082,7 +1081,6 @@ function renderNavigation() {
 
       ${renderNavDropdown("Competitions", "competitions", [
         ["log", "Log Contests"],
-        ["user-mocks", "User Mocks"],
         ["study-timers", "Study Timers"]
       ])}
 
@@ -1262,9 +1260,6 @@ case "badges":
 case "shop":
   return renderV3Placeholder("Shop", "Quests");
 
-case "user-mocks":
-  return renderV3Placeholder("User Mocks", "Competitions");
-
 case "study-timers":
   return `
     <iframe id="mjStudyTimerFrame"
@@ -1334,11 +1329,11 @@ const MJ_TOUR_STEPS = [
   { title: "Staff Newsletters", description: "The Math Journey team will share articles and announcements here. Coming soon!", tab: "newsletters", target: ".tab-content" },
   { title: "Try Quests", description: "Click Streak / Daily Quests in the highlighted Quests menu.", tab: "newsletters", menu: "quests", target: '[data-mj-nav-item="streaks"]', clickTab: "streaks" },
   { title: "Quests, badges & the shop", description: "Streaks and daily quests will eventually earn Cookie Points for badges and shop items. Rewards aren't active yet.", tab: "streaks", menu: "quests", target: '[data-mj-nav="quests"]' },
-  { title: "Now open Log Contests", description: "Click Log Contests in the Competitions menu. You can also find future mocks, timers and progress logs here.", tab: "streaks", menu: "competitions", target: '[data-mj-nav-item="log"]', clickTab: "log" },
+  { title: "Now open Log Contests", description: "Click Log Contests in the Competitions menu. You can also find Study Timers here.", tab: "streaks", menu: "competitions", target: '[data-mj-nav-item="log"]', clickTab: "log" },
   { title: "Log a competition", description: "Choose a contest, mark which problems you answered, and write reflections to track your growth.", tab: "log", target: ".tab-content" },
   { title: "Find your past logs", description: "Click the highlighted View past logs button. It takes you to saved results and reflections.", tab: "log", target: "#mj-tour-history", clickAction: "history" },
   { title: "Your contest history", description: "View detailed results and reflections from earlier tests here. The other Competition tools are coming soon.", tab: "log", history: true, target: ".tab-content" },
-  { title: "More Competition tools", description: "Study Timers is now available! Try Pomodoro, mock exam countdowns, and stopwatch sessions. User Mocks are coming later.", tab: "log", menu: "competitions", target: '[data-mj-nav="competitions"]' },
+  { title: "More Competition tools", description: "Study Timers is now available! Try Pomodoro, mock exam countdowns, and stopwatch sessions.", tab: "log", menu: "competitions", target: '[data-mj-nav="competitions"]' },
   { title: "Your journey starts here!", description: "Choose a task from your to-do list, explore what interests you and enjoy learning with others. Have fun!", tab: "dashboard", target: "#mj-tour-todo" }
 ];
 
