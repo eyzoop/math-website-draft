@@ -935,6 +935,7 @@ function renderCustomThemeCard() {
       badges: "Badge Collection",
       shop: "Shop",
       log: "Log Contests",
+      "my-competitions": "My Competitions",
       "study-timers": "Study Timers",
       about: "About Us",
       settings: "Settings"
@@ -965,6 +966,7 @@ function renderCustomThemeCard() {
         ${!appState.serverOnline ? `<div class="notice">⚠️ This copy of the site can't reach its server, so nothing can be posted or saved here.</div>` : ""}
         ${appState.error ? `<div class="notice error-text row"><span>${esc(appState.error)}</span><button class="btn small plain" onclick="appState.error=''; renderApp();">OK</button></div>` : ""}
         ${appState.flash ? `<div class="notice row"><span>${esc(appState.flash)}</span><button class="btn small plain" onclick="appState.flash=''; renderApp();">OK</button></div>` : ""}
+        <div id="competition-reminders" aria-live="polite">${mjReminderHTML()}</div>
         <main class="tab-content" data-tab="${esc(appState.currentTab)}">
           ${renderCurrentTab()}
         </main>
@@ -1087,6 +1089,7 @@ function renderNavigation() {
       ])}
 
       ${renderNavDropdown("Competitions", "competitions", [
+        ["my-competitions", "My Competitions"],
         ["log", "Log Contests"],
         ["study-timers", "Study Timers"]
       ])}
@@ -1267,6 +1270,7 @@ case "badges":
 case "shop":
   return renderV3Placeholder("Shop", "Quests");
 
+case "my-competitions": return pageHeading("Competitions", "My Competitions") + renderMyCompetitions();
 case "study-timers":
   return `
     <iframe id="mjStudyTimerFrame"
@@ -3241,7 +3245,10 @@ const CONTEST_TOPICS = {
       if (typeof mjCalendarLoad === "function") {
         mjCalendarLoad().then(() => {
           if (appState.currentTab === "dashboard") {
+          if (["dashboard","my-competitions"].includes(appState.currentTab)) {
             renderApp();
+          } else {
+            mjRefreshReminders();
           }
         });
       }
