@@ -139,6 +139,7 @@
     }
     .account-actions { flex-wrap: wrap; margin-left: auto; }
     .timer-shortcut, .user-badge {
+    .user-badge {
       background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface));
       color: var(--accent-deep);
       font-size: 13px;
@@ -148,6 +149,7 @@
       padding: 8px 13px;
     }
     .timer-shortcut:hover, .user-badge:hover { background: var(--accent-soft); }
+    .user-badge:hover { background: var(--accent-soft); }
     .user-badge { padding: 0 0 0 12px; }
     .user-badge-name { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .user-badge-avatar {
@@ -455,6 +457,7 @@
       .brand-icon { width: 33px; height: 33px; }
       .account-actions { gap: 5px; }
       .account-actions .btn, .timer-shortcut { padding: 9px 11px; font-size: 12px; }
+      .account-actions .btn { padding: 9px 11px; font-size: 12px; }
       .navbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 20px; }
       .mj-nav-link { width: 100%; }
       .nav-tab { padding-inline: 4px; font-size: 12px; }
@@ -1089,10 +1092,16 @@ function renderNavigation() {
       ])}
 
       ${renderNavDropdown("Competitions", "competitions", [
-        ["my-competitions", "My Competitions"],
         ["log", "Log Contests"],
         ["study-timers", "Study Timers"]
+        ["my-competitions", "My Competitions"],
+        ["log", "Log Contests"]
       ])}
+
+      <button type="button" id="mj-study-timers-tab"
+        class="nav-tab mj-nav-link ${appState.currentTab === "study-timers" ? "active" : ""}"
+        ${appState.currentTab === "study-timers" ? 'aria-current="page"' : ""}
+        onclick="switchTab('study-timers')">Study Timers</button>
 
       <button type="button"
         class="nav-tab mj-nav-link ${appState.currentTab === "about" ? "active" : ""}"
@@ -1341,10 +1350,13 @@ const MJ_TOUR_STEPS = [
   { title: "Try Quests", description: "Click Streak / Daily Quests in the highlighted Quests menu.", tab: "newsletters", menu: "quests", target: '[data-mj-nav-item="streaks"]', clickTab: "streaks" },
   { title: "Quests, badges & the shop", description: "Streaks and daily quests will eventually earn Cookie Points for badges and shop items. Rewards aren't active yet.", tab: "streaks", menu: "quests", target: '[data-mj-nav="quests"]' },
   { title: "Now open Log Contests", description: "Click Log Contests in the Competitions menu. You can also find Study Timers here.", tab: "streaks", menu: "competitions", target: '[data-mj-nav-item="log"]', clickTab: "log" },
+  { title: "Now open Log Contests", description: "Click Log Contests in the Competitions menu.", tab: "streaks", menu: "competitions", target: '[data-mj-nav-item="log"]', clickTab: "log" },
   { title: "Log a competition", description: "Choose a contest, mark which problems you answered, and write reflections to track your growth.", tab: "log", target: ".tab-content" },
   { title: "Find your past logs", description: "Click the highlighted View past logs button. It takes you to saved results and reflections.", tab: "log", target: "#mj-tour-history", clickAction: "history" },
   { title: "Your contest history", description: "View detailed results and reflections from earlier tests here. The other Competition tools are coming soon.", tab: "log", history: true, target: ".tab-content" },
   { title: "More Competition tools", description: "Study Timers is now available! Try Pomodoro, mock exam countdowns, and stopwatch sessions.", tab: "log", menu: "competitions", target: '[data-mj-nav="competitions"]' },
+  { title: "Your contest history", description: "View detailed results and reflections from earlier tests here.", tab: "log", history: true, target: ".tab-content" },
+  { title: "Study Timers", description: "Open the Study Timers tab for Pomodoro, mock exam countdowns, and stopwatch sessions.", tab: "log", target: "#mj-study-timers-tab" },
   { title: "Your journey starts here!", description: "Choose a task from your to-do list, explore what interests you and enjoy learning with others. Have fun!", tab: "dashboard", target: "#mj-tour-todo" }
 ];
 
