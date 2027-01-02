@@ -1,369 +1,497 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Math Competition App</title>
+  <title>Math Journey</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="calendar.css">
   
   <style>
-    * {
-      box-sizing: border-box;
-      font-family: var(--site-body-font);
-      transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+    * { box-sizing: border-box; }
+    body {
+      --bg-body: #faf9fe;
+      --bg-container: transparent;
+      --bg-card: #fff;
+      --bg-nav: #eae6ff;
+      --bg-btn: #7467c4;
+      --text-main: #2d314a;
+      --text-btn: #fff;
+      --border-color: #e8e7f0;
+      --background: var(--bg-body);
+      --surface: var(--bg-card);
+      --ink: var(--text-main);
+      --line: var(--border-color);
+      --accent: var(--bg-btn);
+      --accent-soft: var(--bg-nav);
+      --accent-deep: color-mix(in srgb, var(--accent) 80%, var(--ink));
+      --muted: color-mix(in srgb, var(--ink) 68%, var(--surface));
+      --shadow: 0 12px 35px rgb(50 42 90 / 5%);
+      --sky: radial-gradient(ellipse at 90% 0%, #ffffff94, transparent 38%),
+        linear-gradient(115deg, #e6e1ff, #e4e6ff 48%, #c0e3f6 84%, #d9f1ef);
+      min-height: 100vh;
+      margin: 0;
+      padding: 0 22px 36px;
+      background: var(--background);
+      color: var(--ink);
+      font: 15px/1.5 var(--site-body-font);
+      accent-color: var(--accent);
+    }
+    body.theme-lavender {
+      --accent-deep: #6154af;
+      --muted: #6d718a;
     }
     body.theme-pink {
-      --bg-body: #fde2e4;
-      --bg-container: #ffccd5;
-      --bg-card: #fff0f5;
-      --bg-nav: #ffb3c6;
-      --bg-btn: #ff4d6d;
-      --text-main: #2b2b2b;
-      --text-btn: #fff;
-      --border-color: #333;
+      --bg-body: #fff7fa;
+      --bg-nav: #ffe4ef;
+      --bg-btn: #bc436f;
+      --text-main: #4c3140;
+      --border-color: #f4dce5;
     }
     body.theme-bluegreen {
-      --bg-body: #e0f4f7;
-      --bg-container: #b9e8ea;
-      --bg-card: #f0fdfa;
-      --bg-nav: #8fd3f4;
-      --bg-btn: #0284c7;
-      --text-main: #134e4a;
-      --text-btn: #fff;
-      --border-color: #1e3a8a;
+      --bg-body: #f0fafa;
+      --bg-nav: #d3eef8;
+      --bg-btn: #127697;
+      --text-main: #23495a;
+      --border-color: #d9e8ed;
     }
     body.theme-yelloworange {
-      --bg-body: #fef9c3;
-      --bg-container: #fde047;
-      --bg-card: #fffbeb;
-      --bg-nav: #fcd34d;
-      --bg-btn: #f97316;
-      --text-main: #78350f;
-      --text-btn: #fff;
-      --border-color: #7c2d12;
+      --bg-body: #fffbef;
+      --bg-nav: #ffedc6;
+      --bg-btn: #b85219;
+      --text-main: #583425;
+      --border-color: #efe5d0;
     }
     body.theme-rainbow {
-      --bg-body: #fce7f3;
-      --bg-container: linear-gradient(135deg, #fecaca, #fef08a, #bbf7d0, #bfdbfe);
-      --bg-card: #fff;
-      --bg-nav: #e9d5ff;
-      --bg-btn: #8b5cf6;
-      --text-main: #3b0764;
-      --text-btn: #fff;
-      --border-color: #4c1d95;
+      --bg-body: #fdf8ff;
+      --bg-nav: #eee1ff;
+      --bg-btn: #8154c9;
+      --text-main: #483768;
+      --sky: linear-gradient(115deg, #ffe0ed, #fff2c8, #dbf9ef, #dce4ff);
     }
     body.theme-bw {
-      --bg-body: #f4f4f5;
-      --bg-container: #fff;
-      --bg-card: #fafafa;
-      --bg-nav: #e4e4e7;
-      --bg-btn: #18181b;
-      --text-main: #09090b;
-      --text-btn: #fff;
-      --border-color: #18181b;
+      --bg-body: #f8f8fa;
+      --bg-nav: #ececee;
+      --bg-btn: #282831;
+      --text-main: #18181d;
+      --border-color: #dedee4;
     }
     body.theme-custom {
-  --bg-body: #f8f6ff;
-  --bg-container: #eee5ff;
-  --bg-card: #ffffff;
-  --bg-btn: #7555ba;
-  --bg-nav: color-mix(in srgb, var(--bg-btn) 22%, white);
-  --text-main: #262238;
-  --text-btn: #ffffff;
-  --border-color: color-mix(in srgb, var(--bg-btn) 75%, black);
-}
-    body {
-      margin: 0;
-      padding: 20px;
-      background-color: var(--bg-body);
-      color: var(--text-main);
-      display: flex;
-      justify-content: center;
+      --bg-nav: color-mix(in srgb, var(--bg-btn) 16%, var(--bg-card));
+      --border-color: color-mix(in srgb, var(--bg-btn) 23%, var(--bg-card));
+    }
+    body:not(.theme-lavender, .theme-rainbow) {
+      --sky: linear-gradient(120deg, var(--bg-nav), var(--surface) 140%);
     }
     #app-container {
-      width: 100%;
-      max-width: 950px;
+      max-width: 1526px;
+      margin-inline: auto;
       background: var(--bg-container);
-      border: 2px solid var(--border-color);
-      border-radius: 16px;
-      padding: 20px;
-      box-shadow: 0 6px 0 var(--border-color);
-    }
-    .top-header {
-      display: flex;
-      align-items: center;
-      margin-bottom: 15px;
-    }
-    .user-badge {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--bg-card);
-      border: 2px solid var(--border-color);
-      padding: 6px 14px;
       border-radius: 20px;
-      box-shadow: 0 2px 0 var(--border-color);
+      overflow-wrap: anywhere;
     }
-    .user-badge-avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: 1px solid var(--border-color);
-      background: #ccc;
-      overflow: hidden;
+    .theme-custom #app-container { padding-inline: 16px; }
+    h1, h2, h3, h4 { line-height: 1.28; margin: 0 0 12px; }
+    h1 { font-size: 30px; }
+    h2 { font-size: 26px; }
+    h3 { font-size: 22px; }
+    #app-container h4 { font: 700 15px/1.4 var(--site-body-font); letter-spacing: 0; margin: 16px 0 7px; }
+    #app-container h4:first-child { margin-top: 0; }
+    p { margin: 8px 0 15px; }
+    p:last-child { margin-bottom: 0; }
+    a { color: var(--accent-deep); text-underline-offset: 3px; }
+    button, input, select, textarea { font: inherit; color: inherit; min-width: 0; }
+    button, select, .clickable { cursor: pointer; }
+    button:disabled { opacity: .55; cursor: default; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    @media (prefers-reduced-motion: no-preference) {
+      button, .btn, .clickable { transition: background-color .16s, border-color .16s, box-shadow .16s; }
+    }
+
+    /* Navigation and account controls */
+    .top-header, .brand, .account-actions, .user-badge, .navbar, .row, .button-row {
       display: flex;
       align-items: center;
-      justify-content: center;
+      gap: 9px;
     }
-    .user-badge-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .top-header, .row { justify-content: space-between; flex-wrap: wrap; }
+    .top-header { padding: 20px 2px 18px; }
+    .brand {
+      font-size: 21px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      gap: 11px;
+      line-height: 1.2;
+      white-space: nowrap;
     }
-    .user-badge-name {
+    .brand-icon {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      color: var(--accent-deep);
+      background: var(--accent-soft);
+      font: 500 24px/1 var(--site-heading-font);
+      border-radius: 12px;
+    }
+    .account-actions { flex-wrap: wrap; margin-left: auto; }
+    .timer-shortcut, .user-badge {
+      background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface));
+      color: var(--accent-deep);
+      font-size: 13px;
       font-weight: 700;
-      font-size: 14px;
+      border: 0;
+      border-radius: 99px;
+      padding: 8px 13px;
     }
+    .timer-shortcut:hover, .user-badge:hover { background: var(--accent-soft); }
+    .user-badge { padding: 0 0 0 12px; }
+    .user-badge-name { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .user-badge-avatar {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 50%;
+      border: 2px solid white;
+      background: linear-gradient(135deg, #ffdfd2, #e8dafa);
+      box-shadow: 0 2px 9px #ddd7ed;
+    }
+    .user-badge-avatar img, .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
     .navbar {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 20px;
+      position: relative;
+      z-index: 40;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 26px;
     }
+    .mj-nav-group { position: relative; }
     .nav-tab {
-      flex: 1;
-      padding: 12px 6px;
-      text-align: center;
-      background: var(--bg-nav);
-      color: var(--text-main);
-      border: 2px solid var(--border-color);
-      border-radius: 10px;
+      width: 100%;
+      padding: 10px 17px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      border-radius: 11px;
+      font-size: 13px;
+      line-height: 1.35;
       font-weight: 700;
-      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mj-nav-link { width: auto; }
+    .mj-caret { margin-left: 4px; font-size: 12px; }
+    .nav-tab.active, .nav-tab[aria-expanded="true"], .nav-tab:hover {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 9%, var(--accent-soft));
+      color: var(--accent-deep);
+    }
+    .mj-nav-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      width: max(100%, 205px);
+      padding: 7px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--surface);
+      box-shadow: 0 16px 32px rgb(48 42 82 / 14%);
+      z-index: 90;
+    }
+    .mj-nav-option {
+      display: block;
+      width: 100%;
+      padding: 10px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      font-weight: 600;
+      font-size: 13px;
+      text-align: left;
+    }
+    .mj-nav-option:hover, .mj-nav-option.mj-selected {
+      background: var(--accent-soft);
+      color: var(--accent-deep);
+    }
+
+    /* Page titles, dashboard and section illustrations */
+    .pagehead { margin-bottom: 20px; }
+    .pagehead h1 { margin: 0; }
+    .pagehead p { margin: 7px 0 0; color: var(--muted); font-size: 14px; }
+    .eyebrow {
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--accent-deep);
+    }
+    .sky-panel {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--sky);
+      box-shadow: var(--shadow);
+      padding: clamp(24px, 3vw, 44px);
+      margin: 0 0 20px;
+    }
+    .welcome-copy { position: relative; max-width: min(62%, 660px); }
+    .sky-panel h1 { font-size: clamp(30px, 3vw, 45px); }
+    .sky-panel p { max-width: 57ch; color: color-mix(in srgb, var(--ink) 80%, var(--surface)); }
+    .button-row { flex-wrap: wrap; }
+    .welcome-copy .button-row { margin-top: 21px; }
+    .constellation {
+      position: absolute;
+      pointer-events: none;
+      z-index: -1;
+      top: 50%;
+      right: 2%;
+      width: 38%;
+      height: 100%;
+      transform: translateY(-50%);
+      color: white;
+      font-family: var(--site-heading-font);
       user-select: none;
     }
-    .nav-tab.active {
-      background: var(--bg-btn);
-      color: var(--text-btn);
-    }
-    .card {
-      background: var(--bg-card);
-      border: 2px solid var(--border-color);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 15px;
-      position: relative;
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 15px;
-    }
-    input, select, textarea {
-      width: 100%;
-      padding: 10px;
-      border: 2px solid var(--border-color);
-      border-radius: 8px;
-      margin-top: 6px;
-      margin-bottom: 12px;
-      background: #fff;
-      color: #000;
-      font-size: 14px;
-    }
-    .btn {
-      background: var(--bg-btn);
-      color: var(--text-btn);
-      border: 2px solid var(--border-color);
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-block;
-      text-align: center;
-      box-shadow: 0 3px 0 var(--border-color);
-    }
-    .btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 var(--border-color);
-    }
-    .pie-chart {
-      width: 140px;
-      height: 140px;
+    .planet {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(31%, 150px);
+      aspect-ratio: 1;
       border-radius: 50%;
-      background: conic-gradient(#b7e4c7 0 65%, #a2d2ff 65% 85%, #ffadad 85% 100%);
-      border: 2px solid var(--border-color);
-      margin: 10px auto;
+      background: radial-gradient(circle at 30% 22%, #fff, #f5e6ff 23%, #ccbef6 61%, #a798eb 90%);
+      box-shadow: inset -9px -10px 21px #9d96e133, 0 16px 42px #8382c647;
     }
-    .response-card {
-      border: 2px solid var(--border-color);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 10px;
+    .planet::before, .planet::after {
+      content: "";
+      position: absolute;
+      inset: 29% -47%;
+      border: 2px solid #fffc;
+      border-radius: 50%;
+      transform: rotate(-19deg);
+      clip-path: polygon(0 0, 25% 0, 25% 50%, 75% 50%, 75% 0, 100% 0, 100% 100%, 0 100%);
     }
-    .chat-box {
-      max-height: 200px;
-      overflow-y: auto;
-      background: #fff;
-      border: 2px solid var(--border-color);
-      border-radius: 8px;
-      padding: 10px;
-      margin-bottom: 10px;
-      font-size: 14px;
+    .planet::after { inset: 25% -55%; opacity: .6; border-width: 1px; }
+    .constellation span { position: absolute; font-size: clamp(21px, 2.6vw, 40px); }
+    .constellation span:nth-child(2) { left: 17%; top: 14%; transform: rotate(-12deg); }
+    .constellation span:nth-child(3) { right: 14%; bottom: 13%; transform: rotate(12deg); }
+    .constellation span:nth-child(4) { right: 21%; top: 9%; font-size: 24px; }
+    .constellation span:nth-child(5) { left: 28%; bottom: 9%; font-size: 17px; }
+    .constellation span:nth-child(6) { left: 7%; top: 51%; font-size: 19px; }
+    .theme-bw .constellation { filter: grayscale(1); }
+    .mj-v3-placeholder { min-height: 235px; display: flex; align-items: center; }
+    .mj-v3-placeholder h1 { font-size: 34px; }
+    .dashboard-grid, .grid-2, .about-grid, .settings-grid, .forum-grid {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .chat-msg {
-      margin-bottom: 8px;
-    }
+    .about-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .about-grid p { font-size: 15px; line-height: 1.75; }
+    .about-grid h3 { font-size: 25px; }
+    .about-grid .card { border-top: 4px solid var(--accent-soft); }
+    .about-grid .card:nth-child(2) { border-top-color: #c8e8f4; }
+    .about-grid .card:nth-child(3) { border-top-color: #f7dcec; }
+    .settings-grid { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.65fr); align-items: start; }
+    .forum-grid { grid-template-columns: minmax(0, 1.7fr) minmax(305px, 1fr); }
+    .settings-grid .card { margin-bottom: 0; }
+    .settings-grid { margin-bottom: 18px; }
+    .settings-grid .grid-2 { column-gap: 16px; row-gap: 0; }
+    .settings-grid .profile-avatar { margin-inline: auto; }
+    .profile-actions { display: grid; gap: 10px; margin-top: 20px; }
     .profile-avatar {
-      width: 180px;
-      height: 180px;
-      border-radius: 40px;
-      border: 2px solid var(--border-color);
-      background: #e2e8f0;
+      display: grid;
+      place-items: center;
+      width: 118px;
+      height: 118px;
+      border: 3px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--line);
+      border-radius: 50%;
+      overflow: hidden;
+      background: var(--sky);
+      font-size: 44px;
+    }
+    .weekly-question { background: var(--sky); padding: 24px; }
+    .weekly-question h3 { font-size: 23px; }
+    #questionSearch { flex: 1; width: auto; }
+    #questionSearch + .btn { flex: none; }
+    .forum-actions { display: grid; gap: 5px; }
+    .forum-actions button {
       display: flex;
       align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      overflow: hidden;
-    }
-    .profile-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .top-header {
       justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .navbar {
-      flex-wrap: wrap;
-    }
-    .nav-tab {
-      min-width: 110px;
-    }
-    .muted {
-      color: #666;
-      font-size: 13px;
-    }
-    .error-text {
-      color: #b91c1c;
-      font-weight: 700;
+      border: 0;
+      border-radius: 11px;
+      text-align: left;
+      padding: 12px 14px;
+      background: transparent;
       font-size: 14px;
+      font-weight: 650;
     }
-    .notice {
-      background: #fff7d6;
-      border: 2px dashed var(--border-color);
-      border-radius: 10px;
-      padding: 10px 14px;
-      margin-bottom: 15px;
-      font-size: 14px;
+    .forum-actions button:hover, .forum-actions button.active {
+      color: var(--accent-deep);
+      background: var(--accent-soft);
     }
+    .forum-actions button::after { content: "→"; }
+    .dashboard-grid .card:last-child { background: var(--sky); }
+    .dashboard-grid .btn { margin-right: 4px; }
+    .mj-dashboard-calendar { margin-top: 4px; }
+
+    /* Shared controls and layouts */
+    .card, .modal, .notice, .response-card, .chat-box {
+      padding: clamp(18px, 1.6vw, 26px);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .card.weekly-question { background: var(--sky); }
+    .card > .card, .response-card, .chat-box {
+      padding: 15px;
+      border-radius: 13px;
+      box-shadow: none;
+      background: color-mix(in srgb, var(--background) 65%, var(--surface));
+      margin-bottom: 10px;
+    }
+    .card > .card:last-child { margin-bottom: 0; }
+    .card.clickable:hover { border-color: var(--accent); }
+    .chat-box { max-height: 220px; overflow-y: auto; font-size: 14px; }
+    .chat-msg { margin-bottom: 8px; }
+    .grid-2, .dashboard-grid { row-gap: 0; }
+    .row > *, .grid-2 > *, .forum-grid > * { min-width: 0; }
+    .muted, small { color: var(--muted); font-size: 13px; }
+    .notice { background: var(--accent-soft); font-size: 14px; padding: 12px 15px; }
+    .error-text { color: #a03243; background: #fff1f4; }
     .chip {
       display: inline-block;
-      background: var(--bg-nav);
-      border: 1px solid var(--border-color);
-      border-radius: 999px;
-      padding: 3px 10px;
+      color: var(--accent-deep);
+      background: var(--accent-soft);
+      border-radius: 99px;
+      padding: 4px 10px;
       margin: 2px 4px 2px 0;
       font-size: 12px;
+      font-weight: 600;
     }
-    .check-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 4px 12px;
-      margin: 6px 0 12px;
-      font-size: 14px;
-    }
-    .check-grid label {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .check-grid input {
-      width: auto;
-      margin: 0;
-    }
-    .btn.small {
-      padding: 4px 10px;
-      font-size: 12px;
-    }
-    .btn.danger {
-      background: #ef4444;
-    }
-    .btn.plain {
-      background: var(--bg-card);
-      color: var(--text-main);
-    }
-    .clickable {
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: var(--text-btn);
+      padding: 11px 16px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      font-weight: 700;
+      font-size: 13px;
+      line-height: 1.35;
+      text-align: center;
+      text-decoration: none;
       cursor: pointer;
     }
-    .row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+    .btn:hover { background: var(--accent-deep); }
+    .btn.small { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+    .btn.plain { background: var(--surface); color: var(--ink); border-color: var(--line); }
+    .btn.plain:hover { background: var(--accent-soft); color: var(--accent-deep); }
+    .btn.danger { background: #fff1f4; color: #af354d; border-color: #f9dce4; }
+    .account-actions .btn { padding: 9px 15px; }
+    input:not([type=checkbox], [type=radio]), select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      margin: 6px 0 15px;
+      background: color-mix(in srgb, var(--background) 68%, var(--surface));
+      font-size: 14px;
     }
+    input[type=checkbox] { width: 17px; height: 17px; margin: 0; flex-shrink: 0; }
+    input[type=color] { padding: 5px; }
+    textarea { resize: vertical; }
+    label { font-size: 14px; }
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 4px 12px;
+      margin: 8px 0 18px;
+    }
+    .check-grid label { display: flex; align-items: center; gap: 8px; cursor: pointer; padding-block: 4px; }
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, .4);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: grid;
+      place-items: center;
       padding: 16px;
       z-index: 1000;
+      background: rgb(37 34 57 / 38%);
     }
-    .modal {
-      width: 100%;
-      max-width: 400px;
-      background: var(--bg-card);
-      border: 2px solid var(--border-color);
-      border-radius: 14px;
-      padding: 22px;
-      box-shadow: 0 6px 0 var(--border-color);
+    .modal { width: min(100%, 408px); max-height: 90vh; overflow: auto; margin: 0; }
+    .buddy-card { text-align: center; padding: 26px 20px; }
+    .match-score { font-size: 40px; font-weight: 700; color: var(--accent-deep); }
+    .swipe-buttons { display: flex; justify-content: center; gap: 16px; margin-top: 16px; }
+    .tab-content[data-tab="log"], .tab-content[data-tab="buddies"] { max-width: 1050px; margin-inline: auto; }
+    #mjStudyTimerFrame { display: block; width: 100%; height: 1200px; border: 0; background: transparent; }
+
+    @media (max-width: 900px) {
+      .about-grid { grid-template-columns: 1fr; gap: 0; }
+      .nav-tab { padding: 10px 13px; }
     }
-    .buddy-card {
-      text-align: center;
-      padding: 26px 20px;
+    @media (max-width: 760px) {
+      body { padding-inline: 13px; }
+      .top-header { padding: 14px 0; }
+      .brand { gap: 7px; font-size: 19px; }
+      .brand-icon { width: 33px; height: 33px; }
+      .account-actions { gap: 5px; }
+      .account-actions .btn, .timer-shortcut { padding: 9px 11px; font-size: 12px; }
+      .navbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 20px; }
+      .mj-nav-link { width: 100%; }
+      .nav-tab { padding-inline: 4px; font-size: 12px; }
+      .mj-nav-group:nth-child(3) .mj-nav-menu { left: auto; right: 0; }
+      .mj-nav-group:nth-child(2) .mj-nav-menu { left: 50%; transform: translateX(-50%); }
+      .grid-2, .dashboard-grid, .forum-grid, .settings-grid { grid-template-columns: minmax(0, 1fr); }
+      .forum-grid, .dashboard-grid { gap: 0; }
+      .pagehead h1 { font-size: 26px; }
+      .welcome-copy { max-width: 80%; }
+      .constellation { width: 41%; right: -11%; top: 27%; }
+      .constellation span { display: none; }
+      .planet { width: 43%; }
+      .sky-panel h1 { font-size: 29px; }
+      .mj-nav-menu { max-width: calc(100vw - 28px); }
     }
-    .match-score {
-      font-size: 40px;
-      font-weight: 800;
-      margin: 6px 0;
+    @media (max-width: 520px) {
+      .top-header { gap: 7px; }
+      .account-actions { display: contents; }
+      .brand { margin-right: auto; }
+      .user-badge-name { display: none; }
+      .user-badge { padding: 0; }
+      .timer-shortcut { display: none; }
+      .welcome-copy { max-width: 100%; }
+      .welcome-copy .eyebrow { margin-bottom: 16px; }
+      .constellation { right: 0; top: 37px; width: 120px; }
+      .planet { width: 39px; }
+      .sky-panel { padding: 22px 18px; }
+      .sky-panel h1 { font-size: 27px; }
+      .sky-panel .btn { padding: 10px 13px; }
+      .theme-custom #app-container { padding-inline: 6px; }
     }
-    .swipe-buttons {
-      display: flex;
-      justify-content: center;
-      gap: 16px;
-      margin-top: 16px;
+    @media (max-width: 370px) {
+      .nav-tab { font-size: 11px; }
+      .mj-caret { margin-left: 2px; }
+      .brand { font-size: 17px; }
+      .account-actions .btn { padding-inline: 8px; }
     }
-    .swipe-buttons .btn {
-      font-size: 18px;
-      padding: 12px 22px;
-    }
-    @media (max-width: 700px) {
-      body {
-        padding: 8px;
-      }
-      #app-container {
-        padding: 12px;
-      }
-      .grid-2 {
-        grid-template-columns: 1fr;
-      }
-      .nav-tab {
-        min-width: 30%;
-      }
-    }
-        /* Contest logging V2: only affects the Log Contests tab. */
+
+    /* Contest logging V2: only affects the Log Contests tab. */
     .cl-actions { display:flex; flex-wrap:wrap; gap:10px; margin:15px 0 4px; align-items:center; }
     .cl-actions .btn { width:auto; }
     .cl-stats { padding:12px 14px; margin:12px 0; border:1px solid var(--border-color); border-radius:10px; background:var(--bg-card); line-height:1.6; }
     .cl-question-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px; margin:14px 0; }
-    .cl-question { display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:50px; padding:8px 10px; border:2px solid var(--border-color); border-radius:9px; background:#f0edf1; color:#29262c; cursor:pointer; }
+    .cl-question { display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:50px; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:#f0edf1; color:#29262c; cursor:pointer; }
     .cl-question small { font-size:12px; }
     .cl-selected { outline:3px solid var(--bg-btn); outline-offset:2px; }
     .cl-correct { background:#bee8c8 !important; color:#23583d; }
@@ -371,125 +499,17 @@
     .cl-unanswered { background:#c8defb !important; color:#225b95; }
     .cl-partial { background:#f8e7af !important; color:#6d4a15; }
     .cl-unmarked { background:#eeeaf0 !important; color:#625e67; }
-    .cl-detail { margin:18px 0; padding:14px; border:2px solid var(--border-color); border-radius:12px; background:var(--bg-card); }
+    .cl-detail { margin:18px 0; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--bg-card); }
     .cl-tag-row { display:grid; grid-template-columns:100px minmax(0,1fr) minmax(0,1fr); gap:10px; align-items:center; border-top:1px solid var(--border-color); padding:9px 0; }
     .cl-tag-row select { margin:4px 0 0; }
     .cl-mini-grid { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:5px; margin:15px 0; }
-    .cl-mini { display:flex; min-height:50px; flex-direction:column; align-items:center; justify-content:center; border:1px solid #8b858a; border-radius:6px; font-size:11px; }
+    .cl-mini { display:flex; min-height:50px; flex-direction:column; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:6px; font-size:11px; }
     .cl-bar { display:flex; height:22px; border:1px solid var(--border-color); border-radius:8px; overflow:hidden; margin:12px 0; background:#eeeaf0; }
     .cl-bar span { display:block; height:100%; }
     .cl-reflection { padding:10px 12px; border-left:3px solid var(--bg-btn); background:var(--bg-card); margin:10px 0; white-space:pre-wrap; }
     @media(max-width:700px) { .cl-tag-row { grid-template-columns:1fr; } .cl-mini-grid { grid-template-columns:repeat(5,minmax(0,1fr)); } .cl-question-grid { gap:5px; } .cl-question { flex-direction:column; padding:6px; min-height:47px; } }
 
     
-/* V3 navigation dropdowns */
-.mj-v3-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 10px;
-  position: relative;
-  z-index: 40;
-}
-
-.mj-v3-nav > .mj-nav-group,
-.mj-v3-nav > .mj-nav-link {
-  flex: 1 1 140px;
-  min-width: 120px;
-}
-
-.mj-v3-nav .mj-nav-link,
-.mj-v3-nav .mj-nav-trigger {
-  min-height: 50px;
-  font-size: 14px;
-}
-
-.mj-v3-nav .mj-nav-group {
-  position: relative;
-}
-
-.mj-v3-nav .mj-nav-trigger {
-  width: 100%;
-  height: 100%;
-}
-
-.mj-v3-nav .mj-caret {
-  font-size: 12px;
-  margin-left: 5px;
-}
-
-.mj-v3-nav .mj-nav-menu {
-  position: absolute;
-  top: calc(100% + 7px);
-  left: 0;
-  min-width: 220px;
-  width: max(100%, 220px);
-  max-width: 290px;
-  padding: 7px;
-  border: 2px solid var(--border-color);
-  border-radius: 12px;
-  background: var(--bg-card);
-  box-shadow: 0 8px 20px rgba(0,0,0,.13);
-  z-index: 90;
-}
-
-.mj-v3-nav .mj-nav-option {
-  width: 100%;
-  text-align: left;
-  display: block;
-  padding: 11px 12px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-main);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.mj-v3-nav .mj-nav-option:hover,
-.mj-v3-nav .mj-nav-option.mj-selected {
-  background: var(--bg-nav);
-}
-
-.mj-v3-nav .mj-nav-group:nth-last-child(3) .mj-nav-menu {
-  left: auto;
-  right: 0;
-}
-
-.mj-v3-placeholder {
-  min-height: 280px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.mj-v3-placeholder h2 {
-  margin: 12px 0;
-}
-
-.mj-v3-placeholder p {
-  max-width: 520px;
-}
-
-.mj-dashboard-calendar {
-  margin-top: 22px;
-}
-
-@media (max-width: 660px) {
-  .mj-v3-nav > .mj-nav-group,
-  .mj-v3-nav > .mj-nav-link {
-    min-width: calc(50% - 6px);
-    flex-basis: calc(50% - 6px);
-  }
-
-  .mj-v3-nav .mj-nav-menu {
-    width: max(100%, 210px);
-  }
-}
 /* Dashboard to-do list */
 .mj-todo-row {
   display: flex;
@@ -538,7 +558,7 @@
   max-width: 450px;
   padding: 32px 24px;
   text-align: center;
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--line);
   border-radius: 18px;
   background: var(--bg-card);
   color: var(--text-main);
@@ -572,7 +592,7 @@
   bottom: 18px;
   z-index: 1300;
   width: min(370px, calc(100vw - 36px));
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--bg-card);
   color: var(--text-main);
@@ -630,7 +650,7 @@
 }
 
 .mj-tour-highlight {
-  outline: 4px solid #f0a645 !important;
+  outline: 3px solid var(--accent) !important;
   outline-offset: 4px;
   scroll-margin-top: 90px;
 }
@@ -650,7 +670,7 @@
 }
 .mj-task-dialog {
   background: var(--bg-card); color: var(--text-main);
-  border: 2px solid var(--border-color); border-radius: 16px;
+  border: 1px solid var(--line); border-radius: 16px;
   width: min(100%, 470px); max-height: 90vh; overflow: auto;
   padding: 22px; box-shadow: 0 10px 36px rgba(0,0,0,.25);
 }
@@ -666,7 +686,7 @@
   top: 50%; transform: translateY(-50%);
   font-size: 11px; font-weight: 800; white-space: nowrap;
   padding: 3px 5px; border-radius: 5px;
-  color: #222; background: #ffe2a0; pointer-events: none;
+  color: var(--text-btn); background: var(--accent); pointer-events: none;
 }
 .mj-tour-highlight { outline-offset: 4px; }
 .mj-tour-waiting { font-size: 12px; font-weight: 700; margin-top: 10px; }
@@ -690,7 +710,7 @@
       logFlowStep: 0,
       communityStep: 'default',
       selectedContest: '',
-      currentTheme: 'theme-bluegreen',
+      currentTheme: 'theme-lavender',
       serverOnline: true,
       config: { googleConfigured: false, aiConfigured: false },
       user: null,
@@ -858,7 +878,7 @@ function renderCustomThemeCard() {
 
   return `
     <div class="card">
-      <h3>🎨 Appearance & Themes</h3>
+      <h3>Appearance &amp; themes</h3>
 <p class="muted">
   Choose a preset theme or create your own!
   Your preferences are saved in this browser.
@@ -867,6 +887,7 @@ function renderCustomThemeCard() {
 <h4>Choose from presets</h4>
 <select id="presetTheme" onchange="setTheme(this.value)">
   <option value="" disabled ${appState.currentTheme === "theme-custom" ? "selected" : ""}>Select a preset...</option>
+  <option value="theme-lavender" ${appState.currentTheme === "theme-lavender" ? "selected" : ""}>Dreamy Lavender</option>
   <option value="theme-pink" ${appState.currentTheme === "theme-pink" ? "selected" : ""}>Pink</option>
   <option value="theme-bluegreen" ${appState.currentTheme === "theme-bluegreen" ? "selected" : ""}>Blue + Green</option>
   <option value="theme-yelloworange" ${appState.currentTheme === "theme-yelloworange" ? "selected" : ""}>Yellow + Orange</option>
@@ -896,30 +917,51 @@ function renderCustomThemeCard() {
 }
 
 
-    function promptChangeTheme() {
-      const e = prompt("Choose a Theme (type number):\n1. Pink\n2. Blue + Green\n3. Yellow + Orange\n4. Rainbow\n5. Black & White Minimalist", "1");
-      const t = {
-        "1": "theme-pink",
-        "2": "theme-bluegreen",
-        "3": "theme-yelloworange",
-        "4": "theme-rainbow",
-        "5": "theme-bw"
-      };
-      if (e && t[e.trim()]) {
-        setTheme(t[e.trim()]);
-      }
+    const tabLabels = {
+      dashboard: "Dashboard",
+      topics: "Topics to Learn",
+      community: "Forums",
+      buddies: "Study Buddies",
+      "peer-support": "Peer Support",
+      newsletters: "Newsletters",
+      streaks: "Streak / Daily Quests",
+      badges: "Badge Collection",
+      shop: "Shop",
+      log: "Log Contests",
+      "user-mocks": "User Mocks",
+      "study-timers": "Study Timers",
+      about: "About Us",
+      settings: "Settings"
+    };
+
+    function pageHeading(section, title, description = "") {
+      return `
+        <header class="pagehead">
+          <div class="eyebrow">${esc(section)}</div>
+          <h1>${esc(title)} <span aria-hidden="true">✦</span></h1>
+          ${description ? `<p>${esc(description)}</p>` : ""}
+        </header>
+      `;
     }
 
+    const constellation = `
+      <div class="constellation" aria-hidden="true">
+        <div class="planet"></div>
+        <span>π</span><span>∞</span><span>✧</span><span>✦</span><span>✦</span>
+      </div>
+    `;
+
     function renderApp() {
+      document.title = tabLabels[appState.currentTab] + " · Math Journey";
       document.getElementById("app-container").innerHTML = `
         ${renderTopHeader()}
         ${renderNavigation()}
         ${!appState.serverOnline ? `<div class="notice">⚠️ This copy of the site can't reach its server, so nothing can be posted or saved here.</div>` : ""}
         ${appState.error ? `<div class="notice error-text row"><span>${esc(appState.error)}</span><button class="btn small plain" onclick="appState.error=''; renderApp();">OK</button></div>` : ""}
         ${appState.flash ? `<div class="notice row"><span>${esc(appState.flash)}</span><button class="btn small plain" onclick="appState.flash=''; renderApp();">OK</button></div>` : ""}
-        <div class="tab-content">
+        <main class="tab-content" data-tab="${esc(appState.currentTab)}">
           ${renderCurrentTab()}
-        </div>
+        </main>
         ${appState.authMode ? renderAuthModal() : ""}
         ${appState.onboardingStage === "welcome" ? renderOnboardingWelcome() : ""}
         ${appState.onboardingStage === "guide" ? renderOnboardingGuide() : ""}
@@ -933,36 +975,55 @@ function renderCustomThemeCard() {
 
     function renderTopHeader() {
       const avatar = appState.pfpUrl || appState.user?.avatar_url;
-      if (!appState.user) {
-        return `
-          <div class="top-header">
-            <div class="user-badge"><span class="user-badge-name">👋 Welcome!</span></div>
-            <div>
-              <button class="btn" onclick="appState.authMode='login'; renderApp();">Log in</button>
-              <button class="btn" onclick="appState.authMode='register'; renderApp();">Sign up</button>
-            </div>
-          </div>
-        `;
-      }
+      const account = appState.user ? `
+        <button type="button" class="user-badge" onclick="switchTab('settings')" aria-label="Profile settings for ${esc(appState.user.username)}">
+          <span class="user-badge-name">${esc(appState.user.username)}</span>
+          <span class="user-badge-avatar">
+            ${avatar ? `<img src="${esc(avatar)}" alt="">` : "🌷"}
+          </span>
+        </button>
+        <button class="btn plain" onclick="logout()">Log out</button>
+      ` : `
+        <button class="btn plain" onclick="appState.authMode='login'; renderApp()">Log in</button>
+        <button class="btn" onclick="appState.authMode='register'; renderApp()">Sign up</button>
+      `;
       return `
-        <div class="top-header">
-          <div class="user-badge">
-            <div class="user-badge-avatar">
-              ${avatar ? `<img src="${esc(avatar)}" alt="Avatar">` : '<svg width="20" height="20" viewBox="0 0 24 24" fill="#666"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>'}
-            </div>
-            <span class="user-badge-name">👤 ${esc(appState.user.username)}</span>
+        <header class="top-header">
+          <button type="button" class="brand" onclick="switchTab('dashboard')">
+            <span class="brand-icon" aria-hidden="true">✳</span>Math Journey
+          </button>
+          <div class="account-actions">
+            <button type="button" class="timer-shortcut" onclick="switchTab('study-timers')">
+              <span aria-hidden="true">✨</span> Study Timers
+            </button>
+            ${account}
           </div>
-          <button class="btn plain" onclick="logout()">Log out</button>
-        </div>
+        </header>
       `;
     }
 
+    // Keep the running timer and any form drafts mounted when opening a menu.
+    function toggleNavMenu(section) {
+      appState.openNavMenu = appState.openNavMenu === section ? null : section;
+      document.querySelectorAll(".mj-nav-trigger").forEach(trigger => {
+        const open = trigger.dataset.mjNav === appState.openNavMenu;
+        trigger.setAttribute("aria-expanded", String(open));
+        trigger.nextElementSibling.hidden = !open;
+      });
+      mjTourHighlight();
+    }
 
-function toggleNavMenu(section) {
-  appState.openNavMenu =
-    appState.openNavMenu === section ? null : section;
-  renderApp();
-}
+    document.addEventListener("click", event => {
+      if (appState.openNavMenu && !event.target.closest(".mj-nav-group") &&
+          !event.target.closest(".mj-tour-panel")) toggleNavMenu(null);
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !appState.openNavMenu) return;
+      const trigger = document.querySelector('.mj-nav-trigger[aria-expanded="true"]');
+      toggleNavMenu(null);
+      trigger?.focus();
+    });
 
 function renderNavDropdown(label, section, items) {
   const open = appState.openNavMenu === section;
@@ -981,8 +1042,7 @@ function renderNavDropdown(label, section, items) {
         ${label}<span class="mj-caret">▾</span>
       </button>
 
-      ${open ? `
-        <div class="mj-nav-menu" role="menu">
+        <div class="mj-nav-menu" role="menu" ${open ? "" : "hidden"}>
           ${items.map(([id, title]) => `
             <button type="button"
               role="menuitem"
@@ -993,7 +1053,6 @@ function renderNavDropdown(label, section, items) {
             </button>
           `).join("")}
         </div>
-      ` : ""}
     </div>
   `;
 }
@@ -1052,8 +1111,14 @@ if (expected) {
   appState.onboardingStep++;
   return mjTourShowStep();
 }
+      if (e === "study-timers" && e === appState.currentTab) {
+        toggleNavMenu(null);
+        window.scrollTo(0, 0);
+        return;
+      }
       appState.openNavMenu = null;
       appState.currentTab = e;
+      window.scrollTo(0, 0);
       appState.error = "";
       appState.flash = "";
       if ("community" === e) {
@@ -1080,27 +1145,18 @@ if (expected) {
     
 function renderV3Placeholder(title, section) {
   return `
-    <section class="card mj-v3-placeholder">
-      <div style="font-size:40px">✨</div>
-      <h2>${esc(title)}</h2>
-      <p>
-        <b>Coming soon!</b>
-        This ${esc(section)} feature has a space in
-        Math Journey, but isn't implemented yet.
-      </p>
-      <p class="muted">
-        Your existing accounts, logs, community pages
-        and other features are unchanged.
-      </p>
-      <button type="button" class="btn plain"
-        onclick="switchTab('dashboard')">
-        ← Back to Dashboard
-      </button>
+    <section class="sky-panel mj-v3-placeholder">
+      <div class="welcome-copy">
+        <div class="eyebrow">${esc(section)}</div>
+        <h1>${esc(title)} <span aria-hidden="true">✦</span></h1>
+        <p>Coming soon</p>
+        <button type="button" class="btn plain" onclick="switchTab('dashboard')">← Back to Dashboard</button>
+      </div>
+      ${constellation}
     </section>
   `;
 }
 
-    
     function renderCurrentTab() {
       switch (appState.currentTab) {
         case "dashboard": return renderDashboard();
@@ -1135,7 +1191,7 @@ case "topics": {
 
   return `
     <div class="card">
-      <h2>📚 Topics to Learn</h2>
+      <h2>Topics to Learn</h2>
       <p>Explore math topics and find resources to improve your skills!</p>
       <p class="muted">
         Topics you selected in Math Journey appear first.
@@ -1187,9 +1243,9 @@ case "topics": {
   `;
 }
 
-        case "log": return renderLogContests();
-        case "community": return renderCommunity();
-        case "buddies": return renderBuddies();
+        case "log": return pageHeading("Competitions", "Contest log") + renderLogContests();
+        case "community": return pageHeading("Community", "Forums") + renderCommunity();
+        case "buddies": return pageHeading("Community", "Study Buddies") + renderBuddies();
           
 case "peer-support":
   return renderV3Placeholder("Peer Support", "Community");
@@ -1215,8 +1271,7 @@ case "study-timers":
       src="study-timers.html?embedded=1"
       title="Math Journey Study Timers"
       loading="eager"
-      allow="autoplay"
-      style="display:block;width:100%;height:1200px;border:0;background:transparent">
+      allow="autoplay">
     </iframe>
   `;
 
@@ -1886,12 +1941,7 @@ function renderDashboardTodo() {
   const todo = mjTodoRead();
 
   return `
-    <h3>✅ My To-Do List</h3>
-    <p class="muted">
-      Set your own goals and check them off as you go.
-    </p>
-
-    <h4>My tasks</h4>
+    <h3>My to-do list</h3>
 
     ${todo.custom.length ? todo.custom.map(task => `
       <div class="mj-todo-row">
@@ -1931,46 +1981,30 @@ function renderDashboardTodo() {
       + Add my own task
     </button>
 
-    <p class="muted" style="margin-top:10px">
-      Your tasks sync to your account when the server is available.
-    </p>
+
   `;
 }
     
     function renderDashboard() {
       if (!appState.user) {
         return `
-          <div class="card" style="text-align:center; padding: 30px;">
-            <h2>Welcome to the Math Competition Hub!</h2>
-            <p>Log your contests, share advice with the community, and find study buddies who are preparing for the same competitions.</p>
-            <button class="btn" onclick="appState.authMode='register'; renderApp();">Create a free account</button>
-            <button class="btn plain" onclick="appState.authMode='login'; renderApp();">Log in</button>
-            <p class="muted" style="margin-top: 16px;">You can read the Community tab without an account.</p>
-          </div>
-          <div class="mj-dashboard-calendar">
-  ${renderCompetitionCalendar()}
-</div>
+          <section class="sky-panel">
+            <div class="welcome-copy">
+              <div class="eyebrow">Dashboard</div>
+              <h1>Welcome to Math Journey</h1>
+              <p>Track your contest results, find a study buddy, and get advice from students preparing for the same competitions.</p>
+              <div class="button-row">
+                <button class="btn" onclick="appState.authMode='register'; renderApp()">Create a free account</button>
+                <button class="btn plain" onclick="switchTab('community')">Explore forums →</button>
+              </div>
+            </div>
+            ${constellation}
+          </section>
+          <div class="mj-dashboard-calendar">${renderCompetitionCalendar()}</div>
         `;
       }
 
       const p = appState.user.profile;
-      const last = appState.contestLogs.find(l => l.correct != null || l.incorrect != null || l.unanswered != null);
-      let pie = `<p class="muted" style="text-align:center;">Log a contest with your score to see your results here.</p>`;
-      if (last) {
-        const c = last.correct || 0, u = last.unanswered || 0, i = last.incorrect || 0;
-        const total = c + u + i || 1;
-        const a = (c / total) * 100, b = ((c + u) / total) * 100;
-        pie = `
-          <p style="text-align:center; margin: 0;"><b>${esc(last.title)}</b> <span class="muted">(${esc(fmtDate(last.date))})</span></p>
-          <div class="pie-chart" style="background: conic-gradient(#b7e4c7 0 ${a}%, #a2d2ff ${a}% ${b}%, #ffadad ${b}% 100%);"></div>
-          <div style="font-size: 13px; text-align: center; margin-top: 8px;">
-            <span style="color:#ffadad">■ Incorrect (${i})</span> |
-            <span style="color:#a2d2ff">■ Unanswered (${u})</span> |
-            <span style="color:#b7e4c7">■ Correct (${c})</span>
-          </div>
-        `;
-      }
-
       let nextSteps = `<p class="muted">Fill out the short form below and we'll suggest what to work on.</p>`;
       if (p) {
         const topic = topicInfo(p.topics[0]) || CATALOG.topics[0];
@@ -1978,20 +2012,21 @@ function renderDashboardTodo() {
         nextSteps = `
           <p><b>Focus on ${esc(topic.label)}</b></p>
           ${practice ? `<a class="btn" style="width:100%; margin-bottom: 8px; text-decoration:none;" href="${esc(practice.link)}" target="_blank" rel="noopener">Practice: past ${esc(practice.name)} problems</a>` : ""}
-          <button class="btn" style="width:100%;" onclick="switchTab('topics')">Topics to Learn: ${esc(topic.learn.join(", "))}</button>
+          <p>${esc(topic.learn.join(", "))}</p>
+          <button class="btn plain" onclick="switchTab('topics')">Explore topics</button>
         `;
       }
 
       const showForm = !p || appState.editingProfile;
       return `
-        <div class="grid-2">
-          <div class="card">
-  ${renderDashboardTodo()}
-</div>
-          <div class="card" id="mj-tour-todo">
+        ${pageHeading("Dashboard", "Welcome back, " + appState.user.username)}
+        <div class="dashboard-grid">
+          <section class="card" id="mj-tour-todo">${renderDashboardTodo()}</section>
+          <section class="card">
             <h3>Suggested next steps</h3>
             ${nextSteps}
-          </div>
+            <button class="btn plain" onclick="switchTab('study-timers')">Open study timers →</button>
+          </section>
         </div>
 
         ${showForm ? renderJourneyForm(p) : `
@@ -2664,40 +2699,44 @@ const CONTEST_TOPICS = {
 
     function renderCommunity() {
       const q = appState.qow;
-      const e = `
+      const forumLinks = [
+        ["default", "Community advice"],
+        ["post", "Post a response"],
+        ["past_qow", "Past weekly questions"],
+        ["suggest_qow", "Suggest a question"]
+      ];
+      const sidebar = `
         <div>
-          <div class="card clickable" id="mj-tour-qow" onclick="${q ? `openResponses(${q.id})` : ""}">            <h4>Question of the Week: ${q ? esc(q.text) : "Loading..."}</h4>
-            ${q ? `<p class="muted" style="margin: 4px 0 0 0;">Posted ${esc(fmtDate(q.created_at))}</p>` : ""}
-            <p style="color:#888; font-size:13px; margin-top:8px; text-align:center;">Click to see responses</p>
-          </div>
-          <div class="card clickable" style="text-align: center;" onclick="showCommunity('post')">
-            <h3>Post response</h3>
-          </div>
-          <div class="card clickable" style="text-align: center;" onclick="showCommunity('past_qow')">
-            <h3>Past Question of the Weeks</h3>
-          </div>
-          <div class="card clickable" style="text-align: center;" onclick="showCommunity('suggest_qow')">
-            <h3>Suggest a question</h3>
-          </div>
-          <div class="card clickable" style="text-align: center;" onclick="showCommunity('default')">
-            <h3>Community Advice</h3>
+          <section class="card weekly-question" id="mj-tour-qow">
+            <div class="eyebrow">Question of the week</div>
+            ${q ? `
+              <h3>${esc(q.text)}</h3>
+              <p class="muted">Posted ${esc(fmtDate(q.created_at))}</p>
+              <button class="btn plain" onclick="openResponses(${q.id})">Read responses →</button>
+            ` : '<p>The next question will appear here.</p>'}
+          </section>
+          <div class="card forum-actions">
+            ${forumLinks.map(([step, label]) => `
+              <button class="${step === appState.communityStep ? "active" : ""}"
+                onclick="showCommunity('${step}')">${label}</button>
+            `).join("")}
           </div>
         </div>
       `;
 
-      const layout = left => `<div class="grid-2"><div>${left}</div>${e}</div>`;
+      const layout = content => `<div class="forum-grid"><div>${content}</div>${sidebar}</div>`;
 
       if ("past_qow" === appState.communityStep) {
         return layout(`
           <div class="card">
-            <h3 style="text-align:center; margin-bottom: 2px;">Past Question of the Weeks</h3>
-            <p style="text-align:center; color:#888; font-size:12px; margin-top:0;">Click to see responses</p>
+            <h3 style="text-align:center; margin-bottom: 2px;">Past weekly questions</h3>
+            <p style="text-align:center; color:var(--muted); font-size:12px; margin-top:0;">Click to see responses</p>
             ${appState.pastQow.length ? "" : `<p class="muted" style="text-align:center;">No past questions yet. This is the first week!</p>`}
             ${appState.pastQow.map(p => `
               <div class="card clickable" onclick="openResponses(${p.id})">
                 <h4>Question of the Week: ${esc(p.text)}</h4>
-                <p style="color:#888; font-size:12px;">See responses</p>
-                <div style="text-align:right; color:red; font-weight:bold; font-size:13px;">${esc(fmtDate(p.created_at))}</div>
+                <p style="color:var(--muted); font-size:12px;">See responses</p>
+                <div style="text-align:right; color:var(--accent-deep); font-weight:bold; font-size:13px;">${esc(fmtDate(p.created_at))}</div>
               </div>
             `).join("")}
           </div>
@@ -2708,7 +2747,7 @@ const CONTEST_TOPICS = {
           <div class="card" style="min-height: 380px; display:flex; flex-direction:column; justify-content:space-between;">
             <div>
               <h3 style="text-align:center; margin-bottom:2px;">Suggest a question</h3>
-              <p style="text-align:center; color:#888; font-size:12px; margin-top:0;">The site team picks a new Question of the Week from these suggestions.</p>
+              <p style="text-align:center; color:var(--muted); font-size:12px; margin-top:0;">The site team picks a new Question of the Week from these suggestions.</p>
               <textarea id="suggestText" rows="5" maxlength="500" placeholder="Click to add text" style="margin-top:20px;"></textarea>
             </div>
             <div style="text-align: right;">
@@ -2794,8 +2833,7 @@ const CONTEST_TOPICS = {
       }
       return layout(`
         <div class="card">
-          <h3 style="text-align:center; margin-bottom: 2px;">Community Advice</h3>
-          <p style="text-align:center; color:#888; font-size:12px; margin-top:0;">Click a question to read and reply</p>
+          <h3>Community advice</h3>
 
           <div style="display:flex; gap: 8px; align-items:center;">
             <input type="text" id="questionSearch" placeholder="🔍 Search questions" value="${esc(appState.questionSearch)}" style="margin:0;" onkeydown="if(event.key==='Enter') searchQuestions()">
@@ -2807,8 +2845,8 @@ const CONTEST_TOPICS = {
           ${appState.questions.map(item => `
             <div class="card clickable" onclick="openQuestion(${item.id})">
               <h4>${esc(item.title)}</h4>
-              <p style="color:#888; font-size:12px; margin:0;">Asked by ${esc(item.author)} on ${esc(fmtDate(item.created_at))}</p>
-              <p style="color:#888; font-size:12px; margin:0;">${item.replies} ${item.replies === 1 ? "reply" : "replies"} · ${item.likes} ❤️</p>
+              <p style="color:var(--muted); font-size:12px; margin:0;">Asked by ${esc(item.author)} on ${esc(fmtDate(item.created_at))}</p>
+              <p style="color:var(--muted); font-size:12px; margin:0;">${item.replies} ${item.replies === 1 ? "reply" : "replies"} · ${item.likes} ❤️</p>
             </div>
           `).join("")}
 
@@ -2935,7 +2973,6 @@ const CONTEST_TOPICS = {
       if (!user) {
         return `
           <div class="card" style="text-align:center;">
-            <h2>💞 Study Buddies</h2>
             <p>Get matched with people who live near you, are preparing for the same competitions, and share your hobbies.</p>
             <button class="btn" onclick="appState.authMode='login'; renderApp();">Log in to find buddies</button>
           </div>
@@ -2944,7 +2981,6 @@ const CONTEST_TOPICS = {
       if (!user.profile) {
         return `
           <div class="card" style="text-align:center;">
-            <h2>💞 Study Buddies</h2>
             <p>First, fill out the short "Customize your journey" form so we know your location, competitions and hobbies.</p>
             <button class="btn" onclick="switchTab('dashboard')">Go to the form</button>
           </div>
@@ -2953,7 +2989,6 @@ const CONTEST_TOPICS = {
       if (!user.buddyOptIn) {
         return `
           <div class="card">
-            <h2>💞 Study Buddies</h2>
             <p>Like a matching app, but for math! We'll show you one person at a time, ranked by how much you have in common:
               <b>where you live</b>, <b>which competitions</b> you're doing, and <b>your hobbies</b>.
               Pick <b>♥ Connect</b> or <b>✕ Pass</b>. If you both pick Connect, it's a match!</p>
@@ -3035,7 +3070,8 @@ const CONTEST_TOPICS = {
 
     function renderAboutUs() {
       return `
-        <div class="grid-2">
+        ${pageHeading("About us", "Meet the team")}
+        <div class="about-grid">
           <div class="card">
             <h3>Elaine Zhou</h3>
             <p><b>Where this website idea came from: </b> I started competition math in 5th grade, but often focused only on my score instead of what I actually learned. Over time, I realized that constant comparison was becoming unhealthy, and I realized that math is so much more than what you get on one test on one day. I hope this website can provide those who are stressed with support, help people learn math without always focusing on getting something right or wrong, and foster a fun and welcoming community!</p>
@@ -3044,10 +3080,10 @@ const CONTEST_TOPICS = {
             <h3>Catherine Pennington</h3>
             <p><b>Why I wanted to build this website:</b> Through competition math, not only was I able to get better at math, but I was also able to build my own work ethic, make friends, and discover how fun it is to think! Through this website, I want to expand access to competition math -- but not just through problems. Math is so much more fun when you have a community to cheer you on and help you when you need help -- and I hope this website can provide that community!</p>
           </div>
-        </div>
-        <div class="card">
+          <div class="card">
           <h3>Sarah Li</h3>
           <p><b>What this website means to me:</b> When I started to learn more about competition math, I wanted to improve, but I didn't know when to start, and what was enough. I also got into this field relatively late (in 7th grade), and often got lost and didn't know what to do. I believe many students out there share the same struggles as I had, so in co-creating this website, I hope to foster a community that guides people of all age ranges and skill levels in an environment free of comparison and self-denial.</p>
+          </div>
         </div>
       `;
     }
@@ -3121,45 +3157,31 @@ const CONTEST_TOPICS = {
     }
 
     function renderSettings() {
-      if (!appState.user) {
-        return `
-          <div class="card">
-            <h3>Settings</h3>
-            <p class="muted">Log in to change your display name and profile.</p>
-          </div>
-          ${renderCustomThemeCard()}
-        `;
-      }
-      const avatar = appState.pfpUrl || appState.user.avatar_url;
-      return `
-        <div class="card" style="padding: 30px;">
-          <div style="display:flex; gap: 30px; align-items:center; flex-wrap: wrap;">
-            <div class="profile-avatar" onclick="triggerPfpUpload()">
-              ${avatar ? `<img src="${esc(avatar)}" alt="Profile Picture">` : '<svg width="120" height="120" viewBox="0 0 24 24" fill="#ffffff"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>'}
-            </div>
-
-            <div style="display:flex; flex-direction:column; gap: 15px; flex-grow: 1;">
-              <button class="btn" style="width:100%; text-align:center;" onclick="changeDisplayName()">
-                Change display name
-              </button>
-              <button class="btn" style="width:100%; text-align:center;" onclick="appState.editingProfile=true; switchTab('dashboard');">
-                Edit my journey answers
-              </button>
-              <button class="btn"
-  style="width:100%; text-align:center;"
-  onclick="appState.onboardingStage='welcome'; renderApp();">
-  Replay tutorial
-</button>
-            </div>
-          </div>
-
-          <div style="margin-top: 25px;">
-            <button class="btn" style="width: auto;" onclick="triggerPfpUpload()">Select Profile Picture from Device</button>
-            <p class="muted">Your profile picture only shows on this device.</p>
-          </div>
+      const avatar = appState.pfpUrl || appState.user?.avatar_url;
+      const account = !appState.user ? `
+        <h3>My profile</h3>
+        <p class="muted">Log in to change your display name and profile.</p>
+        <button class="btn" onclick="appState.authMode='login'; renderApp()">Log in</button>
+      ` : `
+        <button class="profile-avatar" aria-label="Choose a profile picture" onclick="triggerPfpUpload()">
+          ${avatar ? `<img src="${esc(avatar)}" alt="">` : "🌷"}
+        </button>
+        <h3 style="text-align:center; margin-top:14px">${esc(appState.user.username)}</h3>
+        <div class="profile-actions">
+          <button class="btn" onclick="changeDisplayName()">Change display name</button>
+          <button class="btn plain" onclick="appState.editingProfile=true; switchTab('dashboard')">Edit my journey answers</button>
+          <button class="btn plain" onclick="appState.onboardingStage='welcome'; renderApp()">Replay tutorial</button>
+          <button class="btn plain" onclick="triggerPfpUpload()">Choose a profile picture</button>
         </div>
-        ${renderCustomThemeCard()}
-        ${appState.user.isAdmin ? renderAdmin() : ""}
+        <p class="muted">Your profile picture only shows on this device.</p>
+      `;
+      return `
+        ${pageHeading("Settings", "Make it yours")}
+        <div class="settings-grid">
+          <section class="card">${account}</section>
+          ${renderCustomThemeCard()}
+        </div>
+        ${appState.user?.isAdmin ? renderAdmin() : ""}
       `;
     }
 
@@ -3181,8 +3203,17 @@ const CONTEST_TOPICS = {
 
     // Initialize application
     async function init() {
-      let theme = "theme-bluegreen";
-      try { theme = localStorage.getItem("theme") || theme; } catch {}
+      const requestedTab = new URLSearchParams(location.search).get("tab");
+      if (Object.hasOwn(tabLabels, requestedTab)) appState.currentTab = requestedTab;
+
+      let theme = "theme-lavender";
+      try {
+        const saved = localStorage.getItem("theme");
+        // The previous version wrote blue-green even for visitors who never chose a theme.
+        const oldDefault = saved === "theme-bluegreen" && !localStorage.getItem("mj-lavender-default");
+        if (saved && !oldDefault) theme = saved;
+        localStorage.setItem("mj-lavender-default", "1");
+      } catch {}
       setTheme(theme);
       renderApp();
 
