@@ -1,12 +1,9 @@
-/* Math Journey V3 competition calendar: profile-aware, curated dates, browser-local follows.
-   Dates are maintained in calendar-events.json; official schedules must be checked by a human.
-   No email/push notifications: date-change notices appear only when the page is opened/refreshed. */
 (function () {
   "use strict";
   const mjCalendar = {
-    data: null, loading: null, error: "", category: "All", onlySaved: false,
+    data: null, loading: null, error: "", category: "All",
     month: new Date(new Date().getFullYear(),new Date().getMonth(),1),
-    day: null, owner: null, followed: new Set(), personal: [], alerts: []
+    day: null, owner: null, personal: [], alerts: []
   };
   const STATE_NAMES = {"AL":"Alabama","AK":"Alaska","AZ":"Arizona","AR":"Arkansas","CA":"California","CO":"Colorado","CT":"Connecticut","DE":"Delaware","DC":"District of Columbia","FL":"Florida","GA":"Georgia","HI":"Hawaii","ID":"Idaho","IL":"Illinois","IN":"Indiana","IA":"Iowa","KS":"Kansas","KY":"Kentucky","LA":"Louisiana","ME":"Maine","MD":"Maryland","MA":"Massachusetts","MI":"Michigan","MN":"Minnesota","MS":"Mississippi","MO":"Missouri","MT":"Montana","NE":"Nebraska","NV":"Nevada","NH":"New Hampshire","NJ":"New Jersey","NM":"New Mexico","NY":"New York","NC":"North Carolina","ND":"North Dakota","OH":"Ohio","OK":"Oklahoma","OR":"Oregon","PA":"Pennsylvania","RI":"Rhode Island","SC":"South Carolina","SD":"South Dakota","TN":"Tennessee","TX":"Texas","UT":"Utah","VT":"Vermont","VA":"Virginia","WA":"Washington","WV":"West Virginia","WI":"Wisconsin","WY":"Wyoming"};
   const e = v => String(v ?? "").replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -23,7 +20,6 @@
     const current=account();
     if(mjCalendar.owner===current) return;
     mjCalendar.owner=current;
-    mjCalendar.followed=new Set(get(key('followed'),[]));
     mjCalendar.personal=get(key('personal'),[]);
     mjCalendar.alerts=get(key('alerts'),[]);
   }
@@ -34,13 +30,99 @@
     return '';
   }
   const stateLabel = () => STATE_NAMES[stateCode()] || (typeof appState!=='undefined' && appState.user?.profile?.region) || 'Not selected';
-  function visible(){
-    const state=stateCode();
-    return [...(mjCalendar.data?.events||[]),...mjCalendar.personal]
-      .filter(item=>item.region==='ALL'||item.region==='PERSONAL'||item.region===state)
-      .filter(item=>mjCalendar.category==='All'||item.category===mjCalendar.category)
-      .filter(item=>!mjCalendar.onlySaved||mjCalendar.followed.has(item.id));
+  const registered = () => appState.user?.myCompetitions || [];
+  function selectedEvents(){
+    const names = new Set(registered().map(row => row.competition));
+    return (mjCalendar.data?.events || []).filter(ev => names.has(ev.competition) &&
+      (ev.region === 'ALL' || ev.region === stateCode() || ev.category === 'Regional'));
   }
+  function deadlines(){
+    return registered().filter(row => row.deadline).map(row => ({
+      id: 'deadline-'+row.competition, title: row.competition+' registration deadline',
+      category: 'Registration', start: row.deadline, dateKind:'exact'
+    }));
+  }
+  function visible(){
+    return [...selectedEvents(), ...deadlines(), ...mjCalendar.personal]
+      .filter(item => mjCalendar.category==='All' || item.category===mjCalendar.category);
+  }
+  function reminderLines(){
+    const today = iso(new Date());
+    const inAWeek = new Date(); inAWeek.setDate(inAWeek.getDate()+7);
+    const soon = iso(inAWeek);
+    const lines = deadlines().filter(ev => ev.start >= today && ev.start <= soon)
+      .map(ev => ev.title+' · '+niceDate(ev.start));
+    const pending = new Set(registered().filter(row=>!row.deadline).map(row=>row.competition));
+    for(const ev of selectedEvents().sort((a,b)=>(a.start||'').localeCompare(b.start||''))){
+      if(ev.start >= today && pending.delete(ev.competition)){
+        lines.push(ev.competition+': check sign-up with the organizer before '+niceDate(ev.start)+'.');
+      }
+    }
+    for(const name of pending) {
+      if ((mjCalendar.data?.events || []).some(ev=>ev.competition===name && !ev.start))
+        lines.push(name+': check with the organizer for sign-up dates.');
+    }
+    return lines;
+  }
+  window.mjReminderHTML = () => {
+    const lines = reminderLines();
+    return lines.length ? `<aside class="notice"><b>Registration reminders</b>${lines.map(line=>`<p>${e(line)}</p>`).join('')}
+      <button class="btn small plain" onclick="switchTab('my-competitions')">My Competitions</button></aside>` : '';
+  };
+  window.mjRefreshReminders = () => {
+    const panel = document.getElementById('competition-reminders');
+    if(panel) panel.innerHTML=mjReminderHTML();
+  };
+  window.setInterval(mjRefreshReminders,60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)mjRefreshReminders();});
+
+  window.renderMyCompetitions = () => {
+    if(!appState.user) return `<section class="card"><p>Log in to save competitions and get registration reminders.</p>
+      <button class="btn" onclick="requireLogin()">Log in</button></section>`;
+    if(!mjCalendar.data) return `<section class="card">${e(mjCalendar.error || 'Loading competitions…')}
+      <button class="btn plain" onclick="mjCalendarReload()">Reload</button></section>`;
+    const rows = registered();
+    const names = [...new Set(mjCalendar.data.events.map(ev=>ev.competition))].sort()
+      .filter(name=>!rows.some(row=>row.competition===name));
+    return `<section class="card"><h2>Add a competition</h2>
+      ${names.length ? `<label>Competition<select id="competition-choice">${names.map(name=>`<option>${e(name)}</option>`).join('')}</select></label>
+      <button class="btn" onclick="mjSaveCompetition(document.getElementById('competition-choice').value,null,false)">Add competition</button>` : '<p>All available competitions added.</p>'}</section>
+      <section class="card"><h2>My list</h2>
+      <p class="muted">Your dashboard calendar shows events for these competitions. Add the registration deadline from your school or organizer to receive reminders during the final week.</p>
+      ${rows.map((row,i)=>{
+        const ev=mjCalendar.data.events.find(ev=>ev.competition===row.competition);
+        return `<article class="response-card"><h3>${e(row.competition)}</h3>
+          ${https(ev?.sourceUrl)?`<a href="${safeLink(ev.sourceUrl)}" target="_blank" rel="noopener">Organizer details ↗</a>`:''}
+          <label>Registration deadline<input id="comp-date-${i}" type="date" value="${e(row.deadline||'')}"></label>
+          <button class="btn" data-name="${e(row.competition)}" onclick="mjSaveCompetition(this.dataset.name,document.getElementById('comp-date-${i}').value,false)">Save deadline</button>
+          <button class="btn plain" data-name="${e(row.competition)}" onclick="mjSaveCompetition(this.dataset.name,null,true)">Remove</button>
+          ${row.deadline?`<button class="btn plain" onclick="mjExportDeadline(${i})">Add reminder to device calendar</button>`:''}</article>`;
+      }).join('') || '<p>Your list is empty.</p>'}</section>`;
+  };
+  window.mjSaveCompetition = async (competition,deadline,remove) => {
+    const user=appState.user;
+    if(!user) return;
+    await run(async()=>{
+      const data=await api('/api/me/competitions',{competition,deadline,remove},'PUT');
+      if(appState.user?.id===user.id) appState.user.myCompetitions=data.myCompetitions;
+    });
+  };
+  window.mjExportDeadline = i => {
+    const row=registered()[i];
+    if(!row?.deadline)return;
+    const date=row.deadline.replaceAll('-','');
+    const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+    const title=row.competition+' registration deadline';
+    const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Math Journey//Competition reminders//EN',
+      'BEGIN:VEVENT','UID:'+encodeURIComponent(row.competition)+'-'+appState.user.id+'@mathjourney',
+      'DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+date,'SUMMARY:'+title];
+    for(const days of [7,1]) lines.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+title,
+      'TRIGGER:-P'+days+'D','END:VALARM');
+    lines.push('END:VEVENT','END:VCALENDAR','');
+    const url=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar'}));
+    const link=document.createElement('a'); link.href=url;link.download='competition-reminder.ics';
+    link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
   function hasDay(item,date){
   if(!item.start)return false;
 
@@ -70,7 +152,7 @@
     const now=Object.fromEntries(next.events.map(ev=>[ev.id,[ev.start||'',ev.end||'',ev.status||'',ev.dateKind||'']]));
     if(previous)for(const ev of next.events){
       const prior=previous[ev.id];
-      if(mjCalendar.followed.has(ev.id)&&prior&&JSON.stringify(prior)!==JSON.stringify(now[ev.id])){
+      if(registered().some(row=>row.competition===ev.competition)&&prior&&JSON.stringify(prior)!==JSON.stringify(now[ev.id])){
         const msg=`${ev.title}: schedule updated (${prior[0] ? niceDate(prior[0]) : 'TBD'} → ${ev.start ? niceDate(ev.start) : 'TBD'}). Check the organizer.`;
         if(!mjCalendar.alerts.some(x=>x.id===ev.id&&x.message===msg))mjCalendar.alerts.unshift({id:ev.id,message:msg});
       }
@@ -98,16 +180,14 @@
   function shift(delta){mjCalendar.month=new Date(mjCalendar.month.getFullYear(),mjCalendar.month.getMonth()+delta,1);mjCalendar.day=null;redraw();}
   function dayClick(date){mjCalendar.day=mjCalendar.day===date?null:date;redraw();}
   function categoryChange(value){mjCalendar.category=value;mjCalendar.day=null;redraw();}
-  function savedOnlyChange(checked){mjCalendar.onlySaved=checked;mjCalendar.day=null;redraw();}
-  function follow(id){syncOwner();if(mjCalendar.followed.has(id))mjCalendar.followed.delete(id);else mjCalendar.followed.add(id);put(key('followed'),[...mjCalendar.followed]);redraw();}
   function dismissAlerts(){mjCalendar.alerts=[];put(key('alerts'),[]);redraw();}
   function addPersonal(){
     syncOwner();
     const name=prompt('Name of your school or personal math event:');if(!name||!name.trim())return;
     const date=prompt('Event date (YYYY-MM-DD):');if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||Number.isNaN(makeDate(date).getTime())||iso(makeDate(date))!==date){alert('Please enter a real date as YYYY-MM-DD.');return;}
     const event={id:'my-'+Date.now(),title:name.trim().slice(0,100),category:'Personal',start:date,end:null,dateKind:'exact',status:'Personal',region:'PERSONAL',description:'Private to this browser; not an official listing.',sourceUrl:''};
-    mjCalendar.personal.push(event); mjCalendar.followed.add(event.id);
-    put(key('personal'),mjCalendar.personal);put(key('followed'),[...mjCalendar.followed]);
+    mjCalendar.personal.push(event);
+    put(key('personal'),mjCalendar.personal);
     mjCalendar.month=new Date(Number(date.slice(0,4)),Number(date.slice(5,7))-1,1);mjCalendar.day=date;mjCalendar.category='All';redraw();
   }
   function monthHTML(events){
@@ -141,33 +221,31 @@
       <h4>${e(ev.title)}</h4><p><strong>📅 ${e(date)}</strong>${ev.time?` · ${e(ev.time)}`:''}</p>
       ${ev.venue?`<p>📍 ${e(ev.venue)}</p>`:''}
       ${ev.description?`<p>${e(ev.description)}</p>`:''}
-      <div class="mj-links"><button class="btn plain" type="button" onclick="mjCalendarFollow('${e(ev.id)}')">${mjCalendar.followed.has(ev.id)?'★ Following':'☆ Follow for updates'}</button>
+      <div class="mj-links">
       ${https(ev.sourceUrl)?`<a href="${safeLink(ev.sourceUrl)}" target="_blank" rel="noopener noreferrer">Official details ↗</a>`:''}
       ${map}${https(ev.finderUrl)?`<a href="${safeLink(ev.finderUrl)}" target="_blank" rel="noopener noreferrer">${e(ev.finderLabel||'Find a center')} ↗</a>`:''}</div>
     </article>`;
   }
   function renderCalendar(){
     syncOwner();
-    const state=stateCode(),events=visible();
+    const events=visible();
     const m=mjCalendar.month.getMonth(),y=mjCalendar.month.getFullYear();
     const displayed=mjCalendar.day?events.filter(ev=>hasDay(ev,mjCalendar.day)):
       monthEvents(events,y,m);
     displayed.sort((a,b)=>(a.start||'9999').localeCompare(b.start||'9999')||a.title.localeCompare(b.title));
     const tbd=events.filter(ev=>ev.dateKind==='tbd'||!ev.start);
-    const cats=['All', ...new Set((mjCalendar.data?.events||[]).map(x=>x.category)), 'Personal'];
-    const count=events.filter(ev=>ev.region===state).length;
+    const cats=['All', ...new Set([...selectedEvents(),...deadlines(),...mjCalendar.personal].map(x=>x.category))];
+    const notices=mjCalendar.alerts.filter(alert=>selectedEvents().some(ev=>ev.id===alert.id));
     return `<section class="mj-cal">
       <div class="mj-hero"><h2>📅 Competition Calendar</h2>
-        <p class="mj-intro">National competitions + local opportunities for <b>${e(stateLabel())}</b>. Dates are sourced from organizers; some are windows or not yet announced.</p>
-        ${state?`<p class="mj-small">${count} curated local entries for your state. For additional centers and chapter events, check the official finders below.</p>`:`<p class="mj-small"><b>Want local competitions?</b> Set your state in <a href="#" onclick="appState.editingProfile=true;switchTab('dashboard');return false;">Math Journey</a>. No second state selector needed.</p>`}
-        ${mjCalendar.alerts.length?`<div class="mj-notice"><strong>🔔 Updates to competitions you follow</strong>${mjCalendar.alerts.map(a=>`<p>${e(a.message)}</p>`).join('')}<button class="btn plain" onclick="mjCalendarDismiss()">Dismiss updates</button></div>`:''}
+        <p class="mj-intro">Events from My Competitions and your personal school events.</p>
+        <button class="btn" onclick="switchTab('my-competitions')">Manage my competitions</button>
+        ${notices.length?`<div class="mj-notice"><b>Schedule updates</b>${notices.map(a=>`<p>${e(a.message)}</p>`).join('')}<button class="btn plain" onclick="mjCalendarDismiss()">Dismiss</button></div>`:''}
         <div class="mj-tools">
           <label>Category <select onchange="mjCalendarCategory(this.value)">${cats.map(x=>`<option value="${e(x)}" ${mjCalendar.category===x?'selected':''}>${e(x==='All'?'All competitions':x)}</option>`).join('')}</select></label>
-          <label><input type="checkbox" ${mjCalendar.onlySaved?'checked':''} onchange="mjCalendarSavedOnly(this.checked)"> Followed only</label>
           <button class="btn plain" type="button" onclick="mjCalendarReload()">↻ Check date updates</button>
           <button class="btn" type="button" onclick="mjCalendarAdd()">+ My school event</button>
         </div>
-        <p class="mj-small">☆ Following a date saves it in this browser. If your followed date changes in our curated list, you'll see an in-app notice on your next visit or refresh. <b>No email/push alerts yet.</b></p>
       </div>
       ${mjCalendar.error?`<div class="mj-notice">${e(mjCalendar.error)}</div>`:''}
       ${!mjCalendar.data?`<div class="mj-panel">Loading competition calendar…</div>`:''}
@@ -188,7 +266,7 @@
         ${(mjCalendar.data?.centerFinders||[]).map(x=>`<div class="mj-source"><strong>${e(x.title)}</strong><span>${e(x.description)}</span> <a href="${safeLink(x.url)}" target="_blank" rel="noopener noreferrer">Open official finder ↗</a></div>`).join('')}
         <p class="mj-small">For events with a confirmed university or venue, use “Open map” beside that event. The pin shows the institution, not a guaranteed test room.</p>
       </div>
-      <p class="mj-small">2026–27 season · Date file reviewed ${e(mjCalendar.data?.verifiedOn||'unknown')}. Dates and locations can change; always verify with the organizer. Your followed dates and personal events are stored only in this browser, not in your account.</p>
+      <p class="mj-small">2026–27 season · Date file reviewed ${e(mjCalendar.data?.verifiedOn||'unknown')}. Dates and locations can change; always verify with the organizer. Personal school events are saved in this browser.</p>
     </section>`;
   }
   window.renderCompetitionCalendar=renderCalendar;
@@ -197,8 +275,6 @@
   window.mjCalendarDay=dayClick;
   window.mjCalendarShift=shift;
   window.mjCalendarCategory=categoryChange;
-  window.mjCalendarSavedOnly=savedOnlyChange;
-  window.mjCalendarFollow=follow;
   window.mjCalendarDismiss=dismissAlerts;
   window.mjCalendarAdd=addPersonal;
   window.mjCalendarDemoSeed=next=>{syncOwner();mjCalendar.data=next;mjCalendar.error='';redraw();};
